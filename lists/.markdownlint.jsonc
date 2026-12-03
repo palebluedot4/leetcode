@@ -1,0 +1,6 @@
+// The repository's rules, less one for the lists' compact tables
+// (.prettierrc.yaml): MD060 reads an empty cell's two spaces as padding.
+{
+  "extends": "../.markdownlint.jsonc",
+  "MD060": false,
+}
