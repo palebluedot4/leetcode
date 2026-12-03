@@ -11,8 +11,8 @@ written in its own language's idiom, never translated from the other.
 
 ## The path
 
-NeetCode 250's problems in the order of its roadmap, where each pattern
-builds on the ones before it. Progress is tracked per problem and language
+The problems follow NeetCode's roadmap, in which each pattern builds on the
+ones before it. Progress is tracked per problem and language
 in [lists/neetcode-250.md](lists/neetcode-250.md).
 
 | #   | Pattern                                                                  | Easy | Medium | Hard | Total |
@@ -38,7 +38,8 @@ in [lists/neetcode-250.md](lists/neetcode-250.md).
 |     | **Total**                                                                |   60 |    155 |   35 |   250 |
 
 Seven of the 250 are LeetCode Premium problems, marked 🔒 in the list and
-skipped for now. What comes after the 250 is decided when they are done.
+skipped until there is a LeetCode subscription. What comes after the 250 is
+decided when they are done.
 
 ## How a problem is worked
 
@@ -70,6 +71,15 @@ The slash commands are Claude Code skills:
 - **`/done <number>`** runs `/polish`, asks before keeping anything it
   changed, and commits each language on its own, filling its cell in the
   list.
+
+Each skill has evals: cases that each check one of its rules, run on Opus
+and Sonnet, the models it is used with. `make eval SKILL=<name>` runs them,
+and each skill's results list its cases and summarize every run:
+[`/recall`](.claude/skills/recall/evals/results.md),
+[`/next`](.claude/skills/next/evals/results.md),
+[`/tutor`](.claude/skills/tutor/evals/results.md),
+[`/polish`](.claude/skills/polish/evals/results.md) and
+[`/done`](.claude/skills/done/evals/results.md).
 
 ## What a problem looks like
 
