@@ -1,5 +1,10 @@
 package leetcode
 
+import (
+	"math/bits"
+	"math/rand/v2"
+)
+
 func sortArray(nums []int) []int {
 	heapSort(nums)
 	return nums
@@ -29,5 +34,61 @@ func siftDown(h []int, i int) {
 		}
 		h[i], h[c] = h[c], h[i]
 		i = c
+	}
+}
+
+func sortArrayIntrosort(nums []int) []int {
+	quickSort(nums, 2*bits.Len(uint(len(nums))))
+	return nums
+}
+
+func quickSort(s []int, limit int) {
+	const maxInsertion = 12
+	for len(s) > maxInsertion {
+		if limit == 0 {
+			heapSort(s)
+			return
+		}
+		limit--
+		p := partition(s)
+		if left, right := s[:p+1], s[p+1:]; len(left) < len(right) {
+			quickSort(left, limit)
+			s = right
+		} else {
+			quickSort(right, limit)
+			s = left
+		}
+	}
+	insertionSort(s)
+}
+
+func partition(s []int) int {
+	r := rand.IntN(len(s))
+	s[0], s[r] = s[r], s[0]
+	pivot := s[0]
+	i, j := -1, len(s)
+	for {
+		i++
+		for s[i] < pivot {
+			i++
+		}
+		j--
+		for s[j] > pivot {
+			j--
+		}
+		if i >= j {
+			return j
+		}
+		s[i], s[j] = s[j], s[i]
+	}
+}
+
+func insertionSort(s []int) {
+	for i := 1; i < len(s); i++ {
+		key, j := s[i], i
+		for ; j > 0 && s[j-1] > key; j-- {
+			s[j] = s[j-1]
+		}
+		s[j] = key
 	}
 }
