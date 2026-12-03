@@ -1,6 +1,6 @@
 # NeetCode 250
 
-[NeetCode 250](https://neetcode.io/practice/practice/neetcode250), in the order of NeetCode's roadmap: each pattern builds on the ones before it. A filled cell links to an accepted solution; 🔒 marks a LeetCode Premium problem, skipped for now.
+[NeetCode 250](https://neetcode.io/practice/practice/neetcode250), in the order of NeetCode's roadmap: each pattern builds on the ones before it. A filled cell links to an accepted solution; 🔒 marks a LeetCode Premium problem, skipped until there is a LeetCode subscription.
 
 ## Arrays & Hashing
 
