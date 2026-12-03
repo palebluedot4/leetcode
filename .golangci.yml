@@ -45,7 +45,9 @@ linters:
       require-specific: true
     revive:
       # An explicit list replaces revive's defaults, which require doc
-      # comments on exported names and packages.
+      # comments on exported names and packages, and would report what
+      # LeetCode owns: a parameter its signature hands over unused
+      # (unused-parameter) and its own names (var-naming).
       rules:
         - name: bool-literal-in-expr
         - name: early-return
@@ -53,6 +55,9 @@ linters:
         - name: identical-branches
         - name: increment-decrement
         - name: indent-error-flow
+        - name: range
+        # A receiver follows Go's naming, not the stub's `this` (AGENTS.md).
+        - name: receiver-naming
         - name: superfluous-else
         - name: unconditional-recursion
         - name: unreachable-code
