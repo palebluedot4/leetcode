@@ -1,0 +1,9 @@
+# Prettier pads a table's cells to its widest, so filling one cell of a list
+# re-padded every row of its pattern. With proseWrap "never", a table wider
+# than the print width prints compact instead, and a filled cell changes one
+# line. The lists' prose is a single line per paragraph already, so nothing
+# else in them changes.
+overrides:
+  - files: lists/*.md
+    options:
+      proseWrap: never
