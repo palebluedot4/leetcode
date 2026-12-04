@@ -7,7 +7,7 @@ requires-python = ">=3.14"
 [dependency-groups]
 # shellcheck-py and shfmt-py ship ShellCheck's and shfmt's release binaries,
 # so uv.lock pins the tools that check the repository's own hooks too.
-dev = ["ruff==0.17.4", "pyright==1.1.414", "shellcheck-py==0.11.0.1", "shfmt-py==4.2.0"]
+dev = ["ruff==0.17.6", "pyright==1.1.414", "shellcheck-py==0.11.0.1", "shfmt-py==4.2.0"]
 
 [tool.ruff]
 # Prettier owns Markdown (AGENTS.md); ruff would format its code blocks too.
