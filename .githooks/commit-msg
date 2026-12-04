@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Checks a commit message header against Conventional Commits 1.0.0 and this
-# repository's use of it (AGENTS.md): a known type; a scope, if any, that is a
+# repository's use of it (AGENTS.md): a type from the list
+# @commitlint/config-conventional enforces; a scope, if any, that is a
 # language; a description that, under a language scope, names the problem's
 # four-digit number; lowercase, no trailing period, and a header of
 # at most 72 characters.
@@ -10,7 +11,7 @@ set -euo pipefail
 
 readonly message_file="${1:?usage: commit-msg <path-to-commit-message>}"
 readonly max_header=72
-readonly types='build|chore|docs|feat|fix|perf|refactor|revert|style'
+readonly types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
 readonly scopes='go|python'
 
 # The first line that is neither a comment nor blank.

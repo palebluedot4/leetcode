@@ -195,7 +195,9 @@ Conventional Commits 1.0.0, checked by `.githooks/commit-msg`.
 - `feat` adds a solution; `fix` corrects one the judge rejected or that is
   wrong; `perf` changes its complexity class; `refactor` makes it more
   idiomatic at the same complexity.
-- Repository-wide changes take no scope: `build:`, `chore:`, `docs:`.
+- Repository-wide changes take no scope: `build:`, `chore:`, `docs:`,
+  `test:`. The types are @commitlint/config-conventional's, as
+  `.githooks/commit-msg` lists them.
 - Lowercase description, imperative, no trailing period, at most 72
   characters in the header.
 
