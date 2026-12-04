@@ -132,7 +132,9 @@ func TestFormatHookRunsTheFormatter(t *testing.T) {
 
 // TestFormatHookLeavesFilesAlone guards what the hook must not touch: the
 // eval fixtures /polish is meant to fix; files outside the project, which
-// are not the repository's to format; and edits that left no file.
+// are not the repository's to format, whether named outright or reached by
+// climbing out with ".." or through a symbolic link; and edits that left no
+// file.
 func TestFormatHookLeavesFilesAlone(t *testing.T) {
 	t.Parallel()
 	const fixture = "/.claude/skills/polish/evals/c/files/problems/0001-two-sum/solution.go"
@@ -144,6 +146,8 @@ func TestFormatHookLeavesFilesAlone(t *testing.T) {
 	}{
 		{"eval-fixture", hookInput("{project}" + fixture)},
 		{"outside", hookInput("{root}/outside/solution.go")},
+		{"climbs-out", hookInput("{project}/../outside/solution.go")},
+		{"links-out", hookInput("{project}/linked/solution.go")},
 		{"missing", hookInput("{project}/gone.go")},
 		{"directory", hookInput("{project}/problems")},
 		{"no-file-path", `{"tool_name":"Write","tool_input":{}}`},
@@ -156,6 +160,9 @@ func TestFormatHookLeavesFilesAlone(t *testing.T) {
 			writeFile(t, p.dir+fixture, "", 0o600)
 			writeFile(t, filepath.Join(root, "outside", "solution.go"), "", 0o600)
 			writeFile(t, filepath.Join(p.dir, "problems", "0001-two-sum", "solution.go"), "", 0o600)
+			if err := os.Symlink(filepath.Join(root, "outside"), filepath.Join(p.dir, "linked")); err != nil {
+				t.Fatal(err)
+			}
 			input := strings.NewReplacer("{project}", p.dir, "{root}", root).Replace(tt.input)
 			r, got := p.run(t, input)
 			if r.status != 0 || got != nil {

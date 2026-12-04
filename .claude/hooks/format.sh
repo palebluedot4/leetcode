@@ -19,7 +19,10 @@ if ! command -v jq >/dev/null; then
 	exit 2
 fi
 file=$(jq -r '.tool_input.file_path // empty')
-[[ -f ${file} && ${file} == "${CLAUDE_PROJECT_DIR}"/* ]] || exit 0
+[[ -f ${file} ]] || exit 0
+# Compared resolved, so that neither .. nor a symbolic link can lead outside
+# the project, as Claude Code's hooks guide asks.
+[[ $(realpath "${file}") == "$(realpath "${CLAUDE_PROJECT_DIR}")"/* ]] || exit 0
 cd "${CLAUDE_PROJECT_DIR}"
 
 # A skill's eval fixtures are written badly on purpose, for /polish to fix.
