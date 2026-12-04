@@ -12,10 +12,6 @@ version: "2"
 
 linters:
   default: standard
-  disable:
-    # Nothing in the repository calls a solution; LeetCode does. Every entry
-    # function would be reported.
-    - unused
   enable:
     # Idiom and modern usage, gated by the go line in go.mod.
     - copyloopvar
@@ -35,6 +31,23 @@ linters:
     - misspell
     - nolintlint
 
+    # The harness's tests (AGENTS.md): every test and subtest parallel, and
+    # helpers and contexts from package testing.
+    - paralleltest
+    - thelper
+    - tparallel
+    - usetesting
+
+  exclusions:
+    # A rule that no longer matches anything is reported, not silently kept.
+    warn-unused: true
+    rules:
+      # Nothing in the repository calls a solution; LeetCode does. Every
+      # entry function would be reported.
+      - path: ^problems/
+        linters:
+          - unused
+
   settings:
     misspell:
       locale: US
@@ -43,6 +56,9 @@ linters:
     nolintlint:
       require-explanation: true
       require-specific: true
+    usetesting:
+      context-background: true
+      context-todo: true
     revive:
       # An explicit list replaces revive's defaults, which require doc
       # comments on exported names and packages, and would report what

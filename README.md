@@ -6,8 +6,10 @@ problem number. Each problem keeps one final solution per language, each
 written in its own language's idiom, never translated from the other.
 
 > [!IMPORTANT]
-> There are no tests. Every solution pastes into LeetCode as is, apart from
-> Go's `package` line; the judge's Accepted is what makes a solution correct.
+> Solutions have no tests. Every solution pastes into LeetCode as is, apart
+> from Go's `package` line; the judge's Accepted is what makes a solution
+> correct. Only the harness's scripts are tested, in
+> [`internal/harness/`](internal/harness/).
 
 ## The path
 

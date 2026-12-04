@@ -1,9 +1,10 @@
-# `make check` is the only gate: there is no CI and there are no tests, and
-# LeetCode's judge decides whether a solution is correct. The pre-commit hook
-# runs it on a snapshot of what the commit stages; run by hand, it checks the
-# working tree.
+# `make check` is the only gate: there is no CI. LeetCode's judge decides
+# whether a solution is correct, so solutions have no tests; the harness's
+# scripts do, in internal/harness. The pre-commit hook runs it on a snapshot
+# of what the commit stages; run by hand, it checks the working tree.
 #
-# On a fresh machine with Go, uv, Node.js, pnpm, jq and Claude Code installed,
+# On a fresh machine with Go, a C compiler (on macOS, the Command Line Tools;
+# `go test -race` needs cgo), uv, Node.js, pnpm, jq and Claude Code installed,
 # `make setup` installs everything else.
 
 GO ?= go
@@ -40,14 +41,9 @@ MARKDOWNLINT := node_modules/.bin/markdownlint-cli2
 
 SHELL_SCRIPTS := $(wildcard .githooks/* .claude/hooks/*.sh .claude/skills/*/evals/*/*.sh)
 
-# golangci-lint and go vet refuse a module without a Go file, which this one
-# is until its first solution; until then, Go is skipped, and golangci-lint is
-# not even installed for it.
-GO_FILES := $(wildcard problems/*/*.go)
-
 .DEFAULT_GOAL := help
-.PHONY: help setup tools node-tools hooks check fmt go-check python-check \
-	shell-check doc-check eval
+.PHONY: help setup tools node-tools hooks check fmt go-check test \
+	python-check shell-check doc-check eval
 
 help: ## Show the available targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z%-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -61,10 +57,10 @@ tools: $(GOLANGCI_LINT) $(NODE_TOOLS) ## Install every pinned tool
 hooks: ## Install the repository's git hooks
 	git config core.hooksPath .githooks
 
-check: go-check python-check shell-check doc-check ## Lint everything and check its formatting
+check: go-check test python-check shell-check doc-check ## Lint everything, check its formatting, and test the harness
 
-fmt: $(if $(GO_FILES),$(GOLANGCI_LINT)) $(NODE_TOOLS) ## Format everything in place
-	$(if $(GO_FILES),$(GOLANGCI_LINT) fmt ./...)
+fmt: $(GOLANGCI_LINT) $(NODE_TOOLS) ## Format everything in place
+	$(GOLANGCI_LINT) fmt ./...
 	$(UV_RUN) ruff check --fix-only --quiet .
 	$(UV_RUN) ruff format .
 	$(UV_RUN) shfmt -w $(SHELL_SCRIPTS)
@@ -74,12 +70,18 @@ fmt: $(if $(GO_FILES),$(GOLANGCI_LINT)) $(NODE_TOOLS) ## Format everything in pl
 # go vet runs on its own as well as inside golangci-lint: its stdversion
 # analyzer is what rejects a standard-library API newer than the go line in
 # go.mod, which is the judge's release.
-go-check: $(if $(GO_FILES),$(GOLANGCI_LINT)) ## Lint Go and check its formatting
-ifneq ($(GO_FILES),)
+go-check: $(GOLANGCI_LINT) ## Lint Go and check its formatting
 	$(GOLANGCI_LINT) fmt --diff ./...
 	$(GOLANGCI_LINT) run ./...
 	$(GO) vet ./...
-endif
+
+# The harness's tests run the hooks as git and Claude Code do
+# (internal/harness). -shuffle also keeps go test from caching a result: the
+# scripts are read by child processes, which its cache does not track. -race
+# needs cgo, which on macOS needs the Command Line Tools. Solutions have no
+# tests, so only internal/ is listed, not a hundred packages without one.
+test: ## Test the harness's scripts
+	$(GO) test -race -shuffle=on ./internal/...
 
 # pyright skips every directory that starts with a dot, even one its include
 # names, so the skills' scripts get a run of their own, rooted in
