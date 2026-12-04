@@ -20,7 +20,7 @@
 | 12 | [75. Sort Colors](https://leetcode.com/problems/sort-colors/) | Medium | [✓](../problems/0075-sort-colors/solution.go) | [✓](../problems/0075-sort-colors/solution.py) |
 | 13 | [347. Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Medium | [✓](../problems/0347-top-k-frequent-elements/solution.go) | [✓](../problems/0347-top-k-frequent-elements/solution.py) |
 | 14 | [271. Encode and Decode Strings](https://leetcode.com/problems/encode-and-decode-strings/) 🔒 | Medium |  |  |
-| 15 | [304. Range Sum Query 2D - Immutable](https://leetcode.com/problems/range-sum-query-2d-immutable/) | Medium | [✓](../problems/0304-range-sum-query-2d-immutable/solution.go) |  |
+| 15 | [304. Range Sum Query 2D - Immutable](https://leetcode.com/problems/range-sum-query-2d-immutable/) | Medium | [✓](../problems/0304-range-sum-query-2d-immutable/solution.go) | [✓](../problems/0304-range-sum-query-2d-immutable/solution.py) |
 | 16 | [238. Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium |  |  |
 | 17 | [36. Valid Sudoku](https://leetcode.com/problems/valid-sudoku/) | Medium |  |  |
 | 18 | [128. Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/) | Medium |  |  |
