@@ -21,7 +21,7 @@
 | 13 | [347. Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Medium | [✓](../problems/0347-top-k-frequent-elements/solution.go) | [✓](../problems/0347-top-k-frequent-elements/solution.py) |
 | 14 | [271. Encode and Decode Strings](https://leetcode.com/problems/encode-and-decode-strings/) 🔒 | Medium |  |  |
 | 15 | [304. Range Sum Query 2D - Immutable](https://leetcode.com/problems/range-sum-query-2d-immutable/) | Medium | [✓](../problems/0304-range-sum-query-2d-immutable/solution.go) | [✓](../problems/0304-range-sum-query-2d-immutable/solution.py) |
-| 16 | [238. Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | [✓](../problems/0238-product-of-array-except-self/solution.go) |  |
+| 16 | [238. Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | [✓](../problems/0238-product-of-array-except-self/solution.go) | [✓](../problems/0238-product-of-array-except-self/solution.py) |
 | 17 | [36. Valid Sudoku](https://leetcode.com/problems/valid-sudoku/) | Medium |  |  |
 | 18 | [128. Longest Consecutive Sequence](https://leetcode.com/problems/longest-consecutive-sequence/) | Medium |  |  |
 | 19 | [122. Best Time to Buy and Sell Stock II](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/) | Medium |  |  |
