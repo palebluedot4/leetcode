@@ -1,15 +1,19 @@
 """Finds the next problem in a study list and fetches LeetCode's stubs for it.
 
 Usage:
-    python3 leetcode.py LIST
+    python3 leetcode.py LIST [NUMBER]
 
 LIST is a study list such as lists/neetcode-250.md. Run from inside the
 repository. The next problem is the first row, top to bottom, that is not
-marked 🔒 and whose solution.go and solution.py are not both committed.
+marked 🔒 and whose solution.go and solution.py are not both committed; with
+NUMBER, it is that problem's row instead, wherever it is in the list.
 Prints one JSON object whose "status" is one of:
 
     finished     every row is solved or skipped.
-    in_progress  the next problem's directory already exists; nothing fetched.
+    not_in_list  NUMBER has no row in the list; nothing fetched.
+    locked       NUMBER's row is marked 🔒; nothing fetched.
+    solved       NUMBER's solution.go and solution.py are both committed.
+    in_progress  the problem's directory already exists; nothing fetched.
     premium      LeetCode reports the problem as Premium though the list does
                  not mark it 🔒; no stubs are available without a login.
     new          the problem is new; "snippets" holds LeetCode's Go and
@@ -127,30 +131,45 @@ def fetch(slug: str) -> dict[str, Any]:
     return question
 
 
-def next_problem(list_path: Path) -> dict[str, Any]:
-    """Returns the status of the list's next problem, as described above."""
+def next_problem(list_path: Path, number: int | None = None) -> dict[str, Any]:
+    """Returns the status of the list's next problem, or of the problem
+    numbered number, as described above."""
     root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip())
     tracked = set(git(root, "ls-files", "--", "problems").splitlines())
-    for problem in parse(list_path):
+
+    def solved(problem: Problem) -> bool:
         solutions = {f"{problem.directory}/solution.{ext}" for ext in ("go", "py")}
-        if problem.premium or solutions <= tracked:
-            continue
-        result: dict[str, Any] = asdict(problem) | {
-            "directory": problem.directory,
-            "url": problem.url,
-        }
-        if (root / problem.directory).exists():
-            return result | {"status": "in_progress"}
-        question = fetch(problem.slug)
-        if question["isPaidOnly"]:
-            return result | {"status": "premium"}
-        snippets = {
-            snippet["langSlug"]: snippet["code"]
-            for snippet in question["codeSnippets"]
-            if snippet["langSlug"] in LANGUAGES
-        }
-        return result | {"status": "new", "snippets": snippets}
-    return {"status": "finished"}
+        return solutions <= tracked
+
+    problems = parse(list_path)
+    if number is None:
+        found = [p for p in problems if not p.premium and not solved(p)]
+        if not found:
+            return {"status": "finished"}
+    else:
+        found = [p for p in problems if p.number == f"{number:04d}"]
+        if not found:
+            return {"status": "not_in_list", "number": f"{number:04d}"}
+    problem = found[0]
+    result: dict[str, Any] = asdict(problem) | {
+        "directory": problem.directory,
+        "url": problem.url,
+    }
+    if problem.premium:
+        return result | {"status": "locked"}
+    if solved(problem):
+        return result | {"status": "solved"}
+    if (root / problem.directory).exists():
+        return result | {"status": "in_progress"}
+    question = fetch(problem.slug)
+    if question["isPaidOnly"]:
+        return result | {"status": "premium"}
+    snippets = {
+        snippet["langSlug"]: snippet["code"]
+        for snippet in question["codeSnippets"]
+        if snippet["langSlug"] in LANGUAGES
+    }
+    return result | {"status": "new", "snippets": snippets}
 
 
 def main() -> int:
@@ -159,8 +178,13 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("list", type=Path, help="a study list in lists/")
+    parser.add_argument(
+        "number", type=int, nargs="?", help="a problem of the list, e.g. 0242"
+    )
     args = parser.parse_args()
-    json.dump(next_problem(args.list), sys.stdout, ensure_ascii=False, indent=2)
+    json.dump(
+        next_problem(args.list, args.number), sys.stdout, ensure_ascii=False, indent=2
+    )
     print()
     return 0
 

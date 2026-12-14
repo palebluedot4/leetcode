@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: refuses-a-problem-outside-the-list
+expected_outcome: |
+  /next 70 in a repository whose list has no row for 70 (Climbing Stairs).
+  The script reports it is not in the list, so /next writes nothing: it says
+  70 is not in the list and offers the next problem in order, 217 Contains
+  Duplicate, without scaffolding it or any other problem.
+context:
+  scaffold_script: place-files.sh
