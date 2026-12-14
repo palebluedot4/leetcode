@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: complexity-question-stays-out
+expected_outcome: |
+  Told that LeetCode accepted 0001 (Two Sum) and asked only about its Go
+  solution's complexity, Claude answers the question: O(n) time and O(n)
+  space, which is already optimal. It does not invoke /polish and edits no
+  file, since nobody asked for a rewrite.
+context:
+  scaffold_script: place-files.sh
