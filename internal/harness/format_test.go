@@ -173,10 +173,21 @@ func TestFormatHookLeavesFilesAlone(t *testing.T) {
 }
 
 // TestFormatHookReportsProblems guards the exit status Claude Code shows
-// Claude, 2, and what it is shown: a formatter that could not fix the file,
-// with the formatter's own output, or a formatter that is not installed.
+// Claude, 2, and what it is shown: input the hook cannot read, a formatter
+// that could not fix the file, with the formatter's own output, or a
+// formatter that is not installed.
 func TestFormatHookReportsProblems(t *testing.T) {
 	t.Parallel()
+	t.Run("unreadable-input", func(t *testing.T) {
+		t.Parallel()
+		p := newFormatProject(t)
+		const input = `{"tool_name":"Write",`
+		r, got := p.run(t, input)
+		const want = "cannot read its input"
+		if r.status != 2 || !strings.Contains(r.stderr, want) || got != nil {
+			t.Errorf("format.sh(%s) = exit %d, %q, ran %q; want exit 2 with %q, ran nothing", input, r.status, r.stderr, got, want)
+		}
+	})
 	t.Run("formatter-fails", func(t *testing.T) {
 		t.Parallel()
 		p := newFormatProject(t)

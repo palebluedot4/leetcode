@@ -18,7 +18,12 @@ if ! command -v jq >/dev/null; then
 	echo "jq is not installed; the format hook cannot read which file was edited." >&2
 	exit 2
 fi
-file=$(jq -r '.tool_input.file_path // empty')
+# Input jq cannot read fails closed, as the hooks guide's examples do, rather
+# than exiting with jq's status, which Claude Code would not show Claude.
+file=$(jq -r '.tool_input.file_path // empty') || {
+	echo "The format hook cannot read its input; the edited file was not formatted." >&2
+	exit 2
+}
 [[ -f ${file} ]] || exit 0
 # Compared resolved, so that neither .. nor a symbolic link can lead outside
 # the project, as Claude Code's hooks guide asks.
