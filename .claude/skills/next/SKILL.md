@@ -1,6 +1,7 @@
 ---
 name: next
-description: Scaffolds the next unsolved problem of the study list. It finds the row, fetches LeetCode's Go and Python stubs, and writes problems/<NNNN>-<slug>/ with empty solution files to the repository's conventions. Use when the user asks for the next or a new problem, or accepts the offer of one at the end of /recall or /done.
+description: Scaffolds the next unsolved problem of the study list, or a problem of the list named by its number. It finds the row, fetches LeetCode's Go and Python stubs, and writes problems/<NNNN>-<slug>/ with empty solution files to the repository's conventions. Use when the user asks for the next or a new problem, or a particular one from the list, or accepts the offer of one at the end of /recall or /done.
+argument-hint: "[problem number in the list, e.g. 0242]"
 ---
 
 # Next
@@ -19,13 +20,24 @@ The study list is the file in `lists/`; if there are several, ask which one
 is current. Run:
 
 ```bash
-python3 <base directory>/scripts/leetcode.py lists/<list>.md
+python3 <base directory>/scripts/leetcode.py lists/<list>.md [<number>]
 ```
+
+Pass `<number>` only when `$ARGUMENTS` or the user names a problem; without
+it the script picks the next row in order, which is the default.
 
 It prints JSON. Its `status` decides the rest:
 
 - **`finished`**: every row is solved or skipped. Say so; that is the whole
   reply.
+- **`not_in_list`**: the named problem has no row in the list. Say so and
+  write nothing: a problem is solved here only from the list, whose cell
+  `/done` fills. Offer the next problem in order instead.
+- **`locked`**: the named problem's row is marked 🔒; Premium problems are
+  skipped (`AGENTS.md`). Say so and write nothing.
+- **`solved`**: both of the named problem's files are committed. Say so,
+  and that `/recall` re-solves accepted problems on its schedule; write
+  nothing.
 - **`in_progress`**: the problem's directory exists, begun and not yet
   committed. Tell the user which problem it is and that its files are
   untouched, so they can carry on with it. Write nothing.
