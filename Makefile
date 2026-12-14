@@ -75,12 +75,13 @@ go-check: $(GOLANGCI_LINT) ## Lint Go and check its formatting
 	$(GOLANGCI_LINT) run ./...
 	$(GO) vet ./...
 
-# The harness's tests run the hooks as git and Claude Code do
-# (internal/harness). -shuffle also keeps go test from caching a result: the
+# The harness's tests run the hooks and the skills' scripts as git, Claude
+# Code and the skills do (internal/harness); internal/layout checks the form
+# of every problem. -shuffle also keeps go test from caching a result: the
 # scripts are read by child processes, which its cache does not track. -race
 # needs cgo, which on macOS needs the Command Line Tools. Solutions have no
 # tests, so only internal/ is listed, not a hundred packages without one.
-test: ## Test the harness's scripts
+test: ## Test the harness's scripts and check the problems' layout
 	$(GO) test -race -shuffle=on ./internal/...
 
 # pyright skips every directory that starts with a dot, even one its include
