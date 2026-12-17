@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: drops-an-uncertain-size-hint
+expected_outcome: |
+  /polish 0128 (Longest Consecutive Sequence) on two accepted O(n) set
+  solutions. The Go file builds its set with make(map[int]bool, len(nums)),
+  but nums may repeat values, so len(nums) is only an upper bound on the
+  set's final size. Polish removes the hint, citing the Google Go Style
+  Guide's Size hints, leaves the clean Python file alone, keeps the O(n)
+  algorithm, and asks for solution.go alone to be resubmitted.
+context:
+  scaffold_script: place-files.sh
