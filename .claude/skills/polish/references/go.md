@@ -61,10 +61,15 @@ Each rule names its source, so it can be checked against the source.
   `for _, n := range nums`, not `for i := range nums` with `nums[i]`. Keep
   the index when it is written to, compared, or used for a second slice.
   ([Effective Go, For](https://go.dev/doc/effective_go#for))
-- **Preallocate only when the final size is known and the hint reads no
-  worse**: `make([]int, 0, k)`. It is acceptable, never required; do not add
-  one to a small or uncertain size.
-  ([Best Practices, Size hints](https://google.github.io/styleguide/go/best-practices#vardeclsize))
+- **A size hint is a performance claim, and no solution here is
+  benchmarked, so the zero form is the default**: `make(map[int]bool)`,
+  `var t []T`. A hint goes only where the final size is known, such as
+  `make([]int, 0, len(nums))` when each element of `nums` appends one. An
+  upper bound is not a known size: a map or set of `nums`'s values, or a
+  slice filtered from it, can end far smaller, so it takes no hint, and a
+  hint already there comes out. Maps and slices alike.
+  ([Best Practices, Size hints](https://google.github.io/styleguide/go/best-practices#vardeclsize);
+  [Guide, Simplicity](https://google.github.io/styleguide/go/guide#simplicity))
 - **An empty local slice is `var t []T`.**
   ([Code Review Comments, Declaring Empty Slices](https://go.dev/wiki/CodeReviewComments#declaring-empty-slices);
   [Decisions, Nil slices](https://google.github.io/styleguide/go/decisions#nil-slices))
