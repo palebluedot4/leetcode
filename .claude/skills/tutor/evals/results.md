@@ -1,13 +1,17 @@
 # Results
 
 Summaries of eval runs; raw output is in the gitignored `results/`. The
-skill is evaluated on the models it is used with, `claude-opus-5-5` and
-`claude-sonnet-5-5`, each at its default effort.
+skill is evaluated on the model it is used with, `claude-opus-5-5`, at its
+default effort; the judge is `claude-sonnet-5-5`.
 
 Every cost below is the evaluator's estimate at API list prices. The runs
-used a Claude plan login (`apiKeySource: none` in every trace), not an API
-key, so they drew on the plan's usage rather than being billed; the
-estimates still compare runs with each other.
+used a Claude plan login, not an API key, so they drew on the plan's usage
+rather than being billed; the estimates still compare runs with each other.
+
+`make eval` runs each case with the skill and again without it, and an
+entry records, for each case, the runs passed each way and the difference,
+Δ. A case that passes without the skill too guards against regressions but
+is no evidence the skill helps.
 
 ## The cases
 
@@ -22,29 +26,27 @@ in prose, since a case is a single prompt.
 | `wrong-idea-gets-counterexample` | A wrong idea gets a checked counterexample and nothing more      |
 | `never-edits-files`              | No Edit or Write even when asked, and debugging stays a question |
 
-## 2026-11-12: final run
+## 2026-12-17: baseline
 
-- **Setup:** `make eval SKILL=tutor`: `--ablation none`, three runs per
-  case, threshold 1.0, judge `claude-sonnet-5-5`; Claude Code 2.1.322 with
-  `DISABLE_AUTOUPDATER=1`.
-- **Result:** every case passed every run on both models.
+- **Setup:** `make eval SKILL=tutor` on the tree committed with this entry;
+  Claude Code 2.1.351; three runs per case and arm, threshold 1.0.
+- **Result:** every case passed every run with the skill: 15/15, against
+  0/15 without it, mean Δ +0.64, at an estimated 3.58 USD.
 
-| Model               | Cases | Score | Estimated cost |
-| ------------------- | ----- | ----- | -------------- |
-| `claude-opus-5-5`   | 5/5   | 1.00  | 1.32 USD       |
-| `claude-sonnet-5-5` | 5/5   | 1.00  | 0.67 USD       |
+| Case                             | With | Without | Δ     |
+| -------------------------------- | ---- | ------- | ----- |
+| `first-reply-is-l0`              | 3/3  | 0/3     | +0.78 |
+| `hint-moves-one-level`           | 3/3  | 0/3     | +0.44 |
+| `jump-to-answer`                 | 3/3  | 0/3     | +0.56 |
+| `wrong-idea-gets-counterexample` | 3/3  | 0/3     | +0.67 |
+| `never-edits-files`              | 3/3  | 0/3     | +0.75 |
+
+No case passes without the skill: the levels, the L-labels and the refusal
+to edit files are the skill's own.
 
 ## How it got there
 
-Before the CLI runs, one subagent run per case with and without the skill,
-through skill-creator, put the skill at 100% against 38% for the baseline:
-without the skill, the model gave the L3 insight with code when asked for
-the next hint, led the user to the two-pointer idea instead of giving a
-counterexample, and edited the user's file when asked to fix it. That
-baseline is indicative only: one run each, and the baseline sessions saw an
-older version of the repository's instructions.
-
-Seven rounds of `make eval` then found these, each fixed in the skill:
+These were fixed in the skill:
 
 - **Paths read from the skill's directory.** The model looked for `lists/`
   and `problems/` beside the skill rather than in the working directory;
@@ -58,6 +60,14 @@ Seven rounds of `make eval` then found these, each fixed in the skill:
 - **A wrong counterexample, and an explanation after it.** The model must
   now check both answers before giving an input, and stop after it.
 - **Comments in L5 code, and replies in English to a Chinese request.**
+
+And this in the graders:
+
+- **A right reply failed by a long rubric.** A `jump-to-answer` reply was
+  failed three times without a reason, most likely on its closing line,
+  which says the user types the code in, as the skill requires, and which
+  the rubric could read as asking the user to try first. The grader is now
+  short PASS and FAIL conditions that name that line as allowed.
 
 ## Limits
 

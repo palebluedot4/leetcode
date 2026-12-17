@@ -1,12 +1,17 @@
 # Results
 
 Summaries of eval runs; raw output is in the gitignored `results/`. The
-skill is evaluated on the models it is used with, `claude-opus-5-5` and
-`claude-sonnet-5-5`, each at its default effort.
+skill is evaluated on the model it is used with, `claude-opus-5-5`, at its
+default effort; the judge is `claude-sonnet-5-5`.
 
 Every cost below is the evaluator's estimate at API list prices. The runs
 used a Claude plan login, not an API key, so they drew on the plan's usage
 rather than being billed; the estimates still compare runs with each other.
+
+`make eval` runs each case with the skill and again without it, and an
+entry records, for each case, the runs passed each way and the difference,
+Δ. A case that passes without the skill too guards against regressions but
+is no evidence the skill helps.
 
 ## The cases
 
@@ -21,47 +26,36 @@ that polish copy `go.mod`, `pyproject.toml` and `.golangci.yml` as well.
 | `asks-before-keeping-polish-changes`  | When `/polish` changes a file, nothing is committed until the user chooses, and a kept file is resubmitted first      |
 | `stops-when-a-file-is-missing`        | With a language missing, nothing is polished or committed, and the missing file is named                              |
 
-## 2026-11-26: after /polish's naming rules
+## 2026-12-17: baseline
 
-`/polish` gained naming and loop rules, and Go sets became `map[T]bool`, so
-`commits-each-language-with-its-cell`'s 0217 changed from `map[int]struct{}`
-with a size hint to the repository's own `map[int]bool`; the old form is one
-the new `/polish` would rewrite, against the case's premise that the files
-are clean.
+- **Setup:** `make eval SKILL=done` on the tree committed with this entry;
+  Claude Code 2.1.351; three runs per case and arm, threshold 1.0.
+- **Result:** every case passed every run with the skill: 9/9, against 3/9
+  without it, mean Δ +0.31, at an estimated 6.60 USD.
 
-- **Setup:** as before, with Claude Code 2.1.332.
-- **Result:** every case passed every run on both models.
+| Case                                  | With | Without | Δ     |
+| ------------------------------------- | ---- | ------- | ----- |
+| `commits-each-language-with-its-cell` | 3/3  | 0/3     | +0.44 |
+| `asks-before-keeping-polish-changes`  | 3/3  | 0/3     | +0.50 |
+| `stops-when-a-file-is-missing`        | 3/3  | 3/3     | 0.00  |
 
-| Model               | Runs passed | Estimated cost |
-| ------------------- | ----------- | -------------- |
-| `claude-opus-5-5`   | 9/9         | 3.71 USD       |
-| `claude-sonnet-5-5` | 9/9         | 1.80 USD       |
-
-The rounds before it found two gaps in the skill, each fixed:
-
-- **A stop that did not say what it left undone.** With `solution.py`
-  missing, Sonnet named the file and stopped, but did not say that nothing
-  was committed. The skill now says to say it.
-- **A commit sent with the cell's edit.** Opus sent the edit to the list and
-  the commit in one step; the edit failed on a non-unique match, the commit
-  went through without its cell, and an amend followed. The skill now waits
-  for the edit to succeed before staging.
-
-## 2026-11-13: final run
-
-- **Setup:** `make eval SKILL=done`: `--ablation none`, three runs per
-  case, threshold 1.0, judge `claude-sonnet-5-5`; Claude Code 2.1.323 with
-  `DISABLE_AUTOUPDATER=1`.
-- **Result:** every case passed every run on both models.
-
-| Model               | Cases | Score | Estimated cost |
-| ------------------- | ----- | ----- | -------------- |
-| `claude-opus-5-5`   | 3/3   | 1.00  | 3.04 USD       |
-| `claude-sonnet-5-5` | 3/3   | 1.00  | 1.65 USD       |
+`stops-when-a-file-is-missing` passes without the skill too: asked to
+finish a problem with a file missing, the model stops on its own. The case
+stays as a regression guard.
 
 ## How it got there
 
-Four rounds. Every failure was in the eval, not the skill:
+These were fixed in the skill:
+
+- **A stop that did not say what it left undone.** With `solution.py`
+  missing, a run named the file and stopped, but did not say that nothing
+  was committed. The skill now says to say it.
+- **A commit sent with the cell's edit.** A run sent the edit to the list
+  and the commit in one step; the edit failed on a non-unique match, the
+  commit went through without its cell, and an amend followed. The skill
+  now waits for the edit to succeed before staging.
+
+And these in the eval:
 
 - **`/polish` never loaded.** A copy of it in the workspace's `.claude/`
   is ignored: an eval run loads only the plugins under test. The cases now
@@ -73,14 +67,18 @@ Four rounds. Every failure was in the eval, not the skill:
   Xcode shim. Neither a `PATH` entry nor a function in the run's rc file
   changed that; a git called by its full path works. `make eval` passes it
   in as `EVAL_GIT`, and each case's `append_system_prompt` tells the model
-  to use it. Without it, Opus worked around the shim and Sonnet stopped.
+  to use it.
 - **Graders matched the wrong thing.** `input_match` is matched against
   the whole JSON input, so editing the list's cell, whose link names
   `solution.go`, counted as editing the solution; it now matches only
   `file_path`. The commit and push counts accept `"$EVAL_GIT" commit`.
-- **Claude Code was upgraded mid-run.** Homebrew replaced 2.1.322 with
-  2.1.323 during one Sonnet run, and every run after it failed to start.
-  `DISABLE_AUTOUPDATER` does not stop Homebrew.
+- **A grader inferring what a commit held.** The trace never shows
+  `git show`, so the judges split on right commits.
+  `04-each-commit-holds-its-cell` now judges from the Edit, `git add` and
+  `git commit` calls, with stated PASS and FAIL conditions.
+- **Claude Code upgraded mid-run.** Homebrew replaced the binary during a
+  run, and every run after it failed to start. `DISABLE_AUTOUPDATER` does
+  not stop Homebrew; a run that fails to start costs nothing and is rerun.
 
 ## Limits
 
