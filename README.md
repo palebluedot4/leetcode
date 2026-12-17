@@ -74,8 +74,8 @@ The slash commands are Claude Code skills:
   changed, and commits each language on its own, filling its cell in the
   list.
 
-Each skill has evals: cases that each check one of its rules, run on Opus
-and Sonnet, the models it is used with. `make eval SKILL=<name>` runs them,
+Each skill has evals: cases that each check one of its rules, run on Opus,
+the model it is used with. `make eval SKILL=<name>` runs them,
 and each skill's results list its cases and summarize every run:
 [`/recall`](.claude/skills/recall/evals/results.md),
 [`/next`](.claude/skills/next/evals/results.md),
