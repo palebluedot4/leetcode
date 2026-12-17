@@ -123,8 +123,13 @@ node-tools:
 
 # Skill evals run full Claude sessions on the logged-in credential: they draw
 # on the plan's usage, or bill API credit if ANTHROPIC_API_KEY is set, so they
-# are never part of the gate. Each model runs at its default effort. The cost
-# cap is the evaluator's list-price estimate per model, not a bill. They run
+# are never part of the gate. Each case runs with the skill and again without
+# it, so a result shows what the skill adds (Δ), not only that the case
+# passed; a case that passes without the skill too is a regression guard, not
+# evidence the skill helps. EVAL_ABLATION=none halves the cost while iterating
+# on graders. The model is the one the skills are used with, at its default
+# effort; EVAL_MODEL=<model> runs them on another. The cost cap is the
+# evaluator's list-price estimate, not a bill. They run
 # outside Claude Code's sandbox only: the evaluator starts a sandbox of its
 # own. The target is the skills directory, with the skill's evals/ picked by
 # --eval-dir, because a case may load only plugins under the target: /done's
@@ -144,24 +149,21 @@ node-tools:
 # the model, through append_system_prompt, to run it as "$EVAL_GIT".
 SKILL ?= tutor
 EVAL_GIT ?= $(shell command -v git)
-EVAL_MODELS ?= claude-opus-5-5 claude-sonnet-5-5
+EVAL_MODEL ?= claude-opus-5-5
 EVAL_JUDGE_MODEL ?= claude-sonnet-5-5
-EVAL_MAX_COST_USD ?= 10
+EVAL_MAX_COST_USD ?= 20
+EVAL_ABLATION ?= with-without
 # Extra flags, e.g. --keep-temp to read each run's workspace and trace
-# afterwards, or --case <name> to run one case. Every model runs even when
-# one falls short; the target fails at the end if any did.
+# afterwards, or --case <name> to run one case.
 EVAL_FLAGS ?=
 
-eval: ## Run a skill's evals on each model (SKILL=tutor|polish|next|recall|done); uses plan usage or API credit
+eval: ## Run a skill's evals (SKILL=tutor|polish|next|recall|done); uses plan usage or API credit
 	@test -d .claude/skills/$(SKILL)/evals || { echo ".claude/skills/$(SKILL) has no evals/ yet" >&2; exit 1; }
-	@failed=; for model in $(EVAL_MODELS); do \
-		echo "== $(SKILL) on $$model"; \
-		EVAL_GIT=$(EVAL_GIT) DISABLE_AUTOUPDATER=1 claude plugin eval .claude/skills --eval-dir $(SKILL)/evals \
-			--model $$model --judge-model $(EVAL_JUDGE_MODEL) --ablation none \
-			--max-cost-usd $(EVAL_MAX_COST_USD) --no-publish --scaffold $(EVAL_FLAGS) \
-			--allow-tools Edit Write Bash "WebFetch(domain:leetcode.com)" || failed="$$failed $$model"; \
-	done; \
-	if [ -n "$$failed" ]; then echo "$(SKILL) fell short on:$$failed" >&2; exit 1; fi
+	@echo "== $(SKILL) on $(EVAL_MODEL)"
+	@EVAL_GIT=$(EVAL_GIT) DISABLE_AUTOUPDATER=1 claude plugin eval .claude/skills --eval-dir $(SKILL)/evals \
+		--model $(EVAL_MODEL) --judge-model $(EVAL_JUDGE_MODEL) --ablation $(EVAL_ABLATION) \
+		--max-cost-usd $(EVAL_MAX_COST_USD) --no-publish --scaffold $(EVAL_FLAGS) \
+		--allow-tools Edit Write Bash "WebFetch(domain:leetcode.com)"
 
 print-%: ## Print a variable, e.g. make print-GOLANGCI_LINT
 	@echo $($*)

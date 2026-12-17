@@ -9,6 +9,9 @@
     "deny": [
       "Read(**/.env)",
       "Read(**/.env.*)",
+      "Edit(/bin/**)",
+      "Edit(/node_modules/**)",
+      "Edit(/.venv/**)",
       "Bash(git commit -n*)",
       "Bash(git commit * -n*)",
       "Bash(git commit *--no-v*)",
@@ -22,10 +25,12 @@
   },
   "sandbox": {
     "enabled": true,
-    "autoAllowBashIfSandboxed": true,
+    "autoAllowBashIfSandboxed": false,
     "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
     "excludedCommands": ["gh *", "git push *"],
     "filesystem": {
+      "denyWrite": ["./bin", "./node_modules", "./.venv"],
       "allowWrite": [
         "~/go",
         "~/Library/Caches/go-build",

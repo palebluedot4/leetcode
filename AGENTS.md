@@ -13,7 +13,7 @@ write it. Everything here, code and commits alike, is in English.
 | `make test`              | The harness's tests and the problems' layout check alone. One test: `go test -count=1 -run TestCommitMsg ./internal/harness`; `-count=1` because go test's cache does not see the scripts.              |
 | `make fmt`               | Formats Go, Python, shell, Markdown, YAML and JSON in place.                                                                                                                                            |
 | `make setup`             | Once per clone: pinned tools and git hooks. The maintainer runs it outside the sandbox.                                                                                                                 |
-| `make eval SKILL=<name>` | A skill's evals on Opus and Sonnet, recorded in its `evals/results.md`. Costs plan usage or API credit; the maintainer runs it.                                                                         |
+| `make eval SKILL=<name>` | A skill's evals on Opus, or the model `EVAL_MODEL` names, recorded in its `evals/results.md`. Costs plan usage or API credit; the maintainer runs it.                                                   |
 
 If a tool is missing, say so rather than installing it.
 
