@@ -34,7 +34,7 @@
 | # | Problem | Difficulty | Go | Python |
 | --- | --- | --- | --- | --- |
 | 23 | [344. Reverse String](https://leetcode.com/problems/reverse-string/) | Easy |  |  |
-| 24 | [125. Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | Easy | [✓](../problems/0125-valid-palindrome/solution.go) |  |
+| 24 | [125. Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | Easy | [✓](../problems/0125-valid-palindrome/solution.go) | [✓](../problems/0125-valid-palindrome/solution.py) |
 | 25 | [680. Valid Palindrome II](https://leetcode.com/problems/valid-palindrome-ii/) | Easy |  |  |
 | 26 | [1768. Merge Strings Alternately](https://leetcode.com/problems/merge-strings-alternately/) | Easy |  |  |
 | 27 | [88. Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | Easy |  |  |
