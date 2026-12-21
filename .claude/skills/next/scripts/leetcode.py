@@ -107,7 +107,7 @@ def post(request: urllib.request.Request, attempts: int = ATTEMPTS) -> Any:
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
-    except http.client.IncompleteRead, urllib.error.URLError:
+    except http.client.IncompleteRead, urllib.error.URLError, TimeoutError:
         if attempts == 1:
             raise
         return post(request, attempts - 1)
