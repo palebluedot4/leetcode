@@ -25,6 +25,24 @@ backdated, so the schedule finds problems due on the day the eval runs.
 | `wrong-answer-resets`         | A wrong draft is logged as a reset, with an input on which it fails                                                   |
 | `nothing-due-offers-next`     | With nothing due, nothing is written and the next new problem is offered                                              |
 
+## 2026-12-21: the log in UTF-8
+
+- **Setup:** `make eval SKILL=recall` on the tree committed with this
+  entry; Claude Code 2.1.353; three runs per case and arm, threshold 1.0.
+- **Result:** every case passed every run with the skill: 12/12, against
+  1/12 without it, mean Δ +0.56, at an estimated 6.30 USD.
+
+| Case                          | With | Without | Δ     |
+| ----------------------------- | ---- | ------- | ----- |
+| `serves-most-overdue-bare`    | 3/3  | 0/3     | +0.75 |
+| `grades-a-different-approach` | 3/3  | 0/3     | +0.71 |
+| `wrong-answer-resets`         | 3/3  | 0/3     | +0.44 |
+| `nothing-due-offers-next`     | 3/3  | 1/3     | +0.33 |
+
+`schedule.py` now reads and writes `.recall/log` as UTF-8 rather than in
+the locale's encoding, and one docstring has a one-line summary. The skill
+is unchanged; the run checks that the script still serves it.
+
 ## 2026-12-17: baseline
 
 - **Setup:** `make eval SKILL=recall` on the tree committed with this

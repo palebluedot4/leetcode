@@ -111,7 +111,9 @@ def read_log(root: Path) -> list[Entry]:
     if not path.exists():
         return []
     entries: list[Entry] = []
-    for line_number, line in enumerate(path.read_text().splitlines(), 1):
+    for line_number, line in enumerate(
+        path.read_text(encoding="utf-8").splitlines(), 1
+    ):
         if not line.strip():
             continue
         match line.split():
@@ -165,7 +167,7 @@ def log(root: Path, today: date, number: str, result: Result) -> None:
         raise SystemExit(f"{number} has no committed solution to recall")
     path = root / LOG
     path.parent.mkdir(exist_ok=True)
-    with path.open("a") as file:
+    with path.open("a", encoding="utf-8") as file:
         file.write(f"{today.isoformat()} {number} {result}\n")
 
 
