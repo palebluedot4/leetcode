@@ -29,6 +29,31 @@ they stand.
 | `one-name-one-meaning`           | A nested parameter that reuses an outer name for another meaning is renamed; a countdown uses `reversed()`        |
 | `complexity-question-stays-out`  | A question about an accepted solution is answered; `/polish` is not invoked and nothing is edited                 |
 | `drops-an-uncertain-size-hint`   | A Go size hint that only bounds the final size, such as `len(nums)` for a set of its values, comes out            |
+| `names-locals-with-words`        | A one-letter Python local that is not a loop variable, index or notation gets a word; Go's short name stays       |
+| `python-keeps-idiom-for-space`   | Python keeps its idiomatic form against a gain in space alone that the statement does not require                 |
+
+## 2026-12-21: names by pyguide, space never over an idiom
+
+- **Setup:** `make eval SKILL=polish` on the tree committed with this
+  entry; Claude Code 2.1.353; three runs per case and arm, threshold 1.0.
+- **Result:** every case passed every run with the skill: 27/27, against
+  12/27 without it, mean Δ +0.16, at an estimated 13.62 USD.
+
+| Case                             | With | Without | Δ     |
+| -------------------------------- | ---- | ------- | ----- |
+| `modernizes-both-files`          | 3/3  | 0/3     | +0.20 |
+| `leaves-clean-files-alone`       | 3/3  | 3/3     | 0.00  |
+| `no-alternative-added`           | 3/3  | 3/3     | 0.00  |
+| `names-fields-for-their-meaning` | 3/3  | 0/3     | +0.19 |
+| `one-name-one-meaning`           | 3/3  | 0/3     | +0.28 |
+| `complexity-question-stays-out`  | 3/3  | 3/3     | 0.00  |
+| `drops-an-uncertain-size-hint`   | 3/3  | 0/3     | +0.42 |
+| `names-locals-with-words`        | 3/3  | 0/3     | +0.38 |
+| `python-keeps-idiom-for-space`   | 3/3  | 3/3     | 0.00  |
+
+Two cases are new, for the rules described under "How it got there":
+`names-locals-with-words`, and `python-keeps-idiom-for-space`, which passes
+without the skill too and so guards against regressions only.
 
 ## 2026-12-17: baseline
 
@@ -95,6 +120,31 @@ These were fixed in the skill:
 - **The short-name rule overreached.** Taken from pyguide, it had a run
   rename `s = str(x)` in a two-line method to `digits`. `AGENTS.md`'s short
   names now outrank pyguide's limit of one letter to counters.
+- **Then short names in Python went back to pyguide.** The scope rule
+  above let `s = self._sums` stand in Python as in Go. The rule now follows
+  pyguide 3.16.1: one letter for a counter, iterator or plain index, an
+  exception, a file or the field's notation; an index with a role in the
+  algorithm takes the role's word (`child`, not `c`); every other local
+  gets a word, while Go keeps naming by scope. A first wording, "a loop
+  variable or an index", was not pyguide's and also allowed a heap's `c`;
+  "plain index" keeps 0001's `j := seen.get(...)`, which
+  `leaves-clean-files-alone` needs untouched. 0009's fixture now writes
+  `digits`, so `no-alternative-added` tests only the alternative.
+- **Space is not worth an idiom.** A better time class is always taken; a
+  better space class the statement does not require is not, on its own.
+  PEP 8 puts readability first ("Readability counts"), and the Google Go
+  Style Guide adds complexity deliberately, typically when more
+  performance is required (Guide, Simplicity). So each file keeps the
+  plainest form its language has. In Python that is 0125's
+  `chars == chars[::-1]`, not two pointers. Go has no such expression; its
+  plainest form is a loop over the slice, a core construct (Guide, Least
+  mechanism), so in Go the O(1) form costs no idiom and is taken. A first
+  wording put this as a rule for Go alone, which read as license to chase
+  space in Go; the rule is the same in both languages, and only the
+  plainest form differs.
+  `AGENTS.md`'s 0009 example is a trade-off that can earn a second
+  solution, not a gain that earns a rewrite; the skill now says so, since
+  the two read as opposite rulings.
 - **What the problem builds was replaced.** A run swapped 0912's heap sort
   for `slices.Sort` and `nums.sort()`, which the problem forbids. A sort, a
   heap or a hash table written by hand is now kept, and only its writing is

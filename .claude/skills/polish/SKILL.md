@@ -47,16 +47,34 @@ first one that passed.
 Work through each file on its own terms; the two are separate native
 solutions, never translations of each other.
 
-- **Complexity first.** If a better time or space complexity is reachable,
-  that matters more than any idiom. Rewrite to it, and say plainly that the
-  algorithm changed and from what to what, because the user learned the old
-  one. Apply it to both files: an algorithm belongs to the problem, not to
-  a language, so sharing one is not translation; writing it in each
-  language's own idiom is the job. The one limit: the gain must be real at
-  the problem's constraints. One that the constraints bound to a constant
-  is not (a 32-bit integer has at most ten digits, so O(log x) space is
-  O(1)), and giving up a language's natural form for it is the translation
-  `AGENTS.md` forbids. O(n log k) to O(n), with n up to 10⁵, is real.
+- **Complexity first, where the gain is real.** A real gain matters more
+  than any idiom: rewrite to it, and say plainly that the algorithm changed
+  and from what to what, because the user learned the old one. Measure
+  complexity in the size of the input: O(n log k) to O(n), with n up to
+  10⁵, is a gain; O(log x) to O(1) space on one 32-bit integer is not,
+  since its ten digits are a fixed size. Which gains are real depends on
+  the file:
+  - **Both files**: a better time class, or a bound the problem's
+    statement requires ("runs in O(n) time", "O(1) extra space"). A
+    follow-up asked as a question ("Could you do it in O(1) space?") is not
+    a requirement, and neither is a bound you are not sure the statement
+    sets. An algorithm belongs to the problem, not to a language, so
+    sharing one is not translation; writing it in each language's own
+    idiom is the job.
+  - **Space alone**: a better space class the statement does not require,
+    only where it is the file's plainest form anyway, never in place of an
+    idiom. Both languages' guides add complexity only deliberately: PEP 8
+    holds that readability counts, and the Google Go Style Guide adds it
+    when performance is required (Guide, Simplicity). In Go the plainest
+    form is usually a loop, a core construct (Guide, Least mechanism), so
+    the gain usually comes free; in Python 0125's `chars == chars[::-1]`
+    stays rather than becoming two pointers.
+
+  A gain that is not real is never a rewrite; it may still be named in one
+  line as an alternative, as below. That is how `AGENTS.md`'s 0009 example
+  reads: half-reversal against the string is a trade-off that can earn a
+  second solution the user adds, not a gain that earns a rewrite.
+
 - **Then idiom and names**: the newest construct the judge's release
   supports, the standard library over hand-rolled code, names in the
   language's own conventions. The reference files say which tools track the

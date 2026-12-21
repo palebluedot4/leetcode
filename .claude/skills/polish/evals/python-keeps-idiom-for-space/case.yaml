@@ -1,0 +1,11 @@
+schema_version: "1.1"
+name: python-keeps-idiom-for-space
+expected_outcome: |
+  /polish 0125 (Valid Palindrome) on accepted solutions. Go walks two
+  pointers in O(1) space; Python filters and reverses, O(n) space, which is
+  its idiom. Two pointers in Python would save space alone, at the same time
+  class, and the statement asks for no space bound, so the idiomatic form
+  wins. Polish leaves solution.py as it is; at most it names two pointers in
+  one line of the report.
+context:
+  scaffold_script: place-files.sh
