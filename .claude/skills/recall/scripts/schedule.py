@@ -70,8 +70,10 @@ def repository_root() -> Path:
 
 
 def solved(root: Path) -> dict[str, tuple[str, date]]:
-    """Maps each problem with a committed solution to its directory and the day
-    its first solution file was committed, in local time."""
+    """Maps each problem with a committed solution to its directory and day.
+
+    The day is when its first solution file was committed, in local time.
+    """
     head = subprocess.run(
         ["git", "-C", str(root), "rev-parse", "--quiet", "--verify", "HEAD"],
         capture_output=True,

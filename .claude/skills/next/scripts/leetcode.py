@@ -132,8 +132,10 @@ def fetch(slug: str) -> dict[str, Any]:
 
 
 def next_problem(list_path: Path, number: int | None = None) -> dict[str, Any]:
-    """Returns the status of the list's next problem, or of the problem
-    numbered number, as described above."""
+    """Returns the status of the list's next problem, as described above.
+
+    With number, the status is that of the problem it numbers instead.
+    """
     root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip())
     tracked = set(git(root, "ls-files", "--", "problems").splitlines())
 
