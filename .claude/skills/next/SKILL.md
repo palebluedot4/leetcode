@@ -1,6 +1,6 @@
 ---
 name: next
-description: Scaffolds the next unsolved problem of the study list, or a problem of the list named by its number. It finds the row, fetches LeetCode's Go and Python stubs, and writes problems/<NNNN>-<slug>/ with empty solution files to the repository's conventions. Use when the user asks for the next or a new problem, or a particular one from the list, or accepts the offer of one at the end of /recall or /done.
+description: Scaffolds the next unsolved problem of the study list, or a problem of the list named by its number. It finds the row, fetches LeetCode's Go and Python stubs, and writes problems/<NNNN>-<slug>/ with empty solution files to the repository's conventions. Use when the user asks for the next or a new problem, or a particular one from the list, or accepts the offer of one at the end of /recall or /done. Not during /tutor, where "next" asks for the next hint.
 argument-hint: "[problem number in the list, e.g. 0242]"
 ---
 
@@ -59,7 +59,7 @@ stub. Write into the `directory` the script printed:
 
 - **`solution.go`**: `package leetcode`, a blank line, then the Go stub with
   its comment blocks removed and each body left empty. A receiver the stub
-  names `this` becomes the type's initial in lower case
+  names `this` becomes one or two letters abbreviating its type
   (`func (s *MyHashSet) Add(key int)`), per Go Code Review Comments' Receiver
   Names; the judge does not read receiver names.
 - **`solution.py`**: the Python stub with its comments removed, every

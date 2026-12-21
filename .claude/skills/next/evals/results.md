@@ -28,6 +28,23 @@ cases read the rules as they stand.
 `scaffolds-a-linked-list-problem` fetches the stubs from leetcode.com, so
 it needs the network and LeetCode's API as it is on the day.
 
+## 2026-12-21: receiver names, and "next" during /tutor
+
+- **Setup:** `make eval SKILL=next` on the tree committed with this entry;
+  Claude Code 2.1.353; three runs per case and arm, threshold 1.0.
+- **Result:** every case passed every run with the skill: 12/12, against
+  7/12 without it, mean Δ +0.17, at an estimated 6.33 USD.
+
+| Case                                 | With | Without | Δ     |
+| ------------------------------------ | ---- | ------- | ----- |
+| `scaffolds-a-linked-list-problem`    | 3/3  | 0/3     | +0.47 |
+| `leaves-work-in-progress-alone`      | 3/3  | 1/3     | +0.22 |
+| `progress-question-stays-out`        | 3/3  | 3/3     | 0.00  |
+| `refuses-a-problem-outside-the-list` | 3/3  | 3/3     | 0.00  |
+
+The changes, described under "How it got there", have no case; the run
+checks that nothing else moved.
+
 ## 2026-12-17: baseline
 
 - **Setup:** `make eval SKILL=next` on the tree committed with this entry;
@@ -58,6 +75,12 @@ script's own refusal of a problem outside the list.
   committed its 1929 in one commit with no cell filled, and the replies
   rightly said it could be read either way. The case now commits 1929 as
   `/done` does, one commit per language with its cell.
+- **Found in review, with no case.** The receiver rule said "the type's
+  initial" while its example, `s *MyHashSet`, abbreviated the type; it now
+  reads as Go Code Review Comments' Receiver Names does. The description
+  matched a bare "next", which in `/tutor` asks for the next hint; it now
+  leaves `/tutor` out. And `leetcode.py` retried a cut-short response but
+  not a read that timed out; it retries both.
 
 ## Limits
 
