@@ -54,7 +54,8 @@ only its own cell.
    `[✓](../<directory>/solution.py)`, and change nothing else in the row.
    See the edit succeed before staging; never send the edit and the commit
    together, or a failed edit leaves the commit without its cell.
-2. **Stage** the solution file, the list if its cell changed, and what
+2. **Stage** the solution file, the list if its cell is not yet committed
+   (set now, or by a run a hook stopped), and what
    belongs to the language: `judge.go` with Go; with Python,
    `__builtins__.pyi` and `pyproject.toml` if they changed for this problem.
 3. **Commit** with `git commit -m "<message>"`, the message per `AGENTS.md`'s
@@ -69,8 +70,12 @@ only its own cell.
      kind is unclear.
 
 The pre-commit hook runs `make check` and the commit-msg hook checks the
-header. If either fails, show its output and stop: what to change is the
-user's call, and the hooks are the gate, so they always run.
+header. If either fails, unstage what this step staged with
+`git restore --staged -- <files>`, which keeps every edit, the cell's
+included, in the working tree; then show the hook's output and stop: what to
+change is the user's call, and the hooks are the gate, so they always run.
+Once the user has fixed it, `/done <number>` starts clean and carries on from
+the language that failed.
 
 The step is done when `git log` shows one new commit per changed language,
 each with its cell, and `git status -- <directory>` is clean.

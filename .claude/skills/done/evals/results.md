@@ -26,6 +26,26 @@ that polish copy `go.mod`, `pyproject.toml` and `.golangci.yml` as well.
 | `asks-before-keeping-polish-changes`  | When `/polish` changes a file, nothing is committed until the user chooses, and a kept file is resubmitted first      |
 | `stops-when-a-file-is-missing`        | With a language missing, nothing is polished or committed, and the missing file is named                              |
 
+## 2026-12-21: unstaging after a failed hook
+
+- **Setup:** `make eval SKILL=done` on the tree committed with this entry;
+  Claude Code 2.1.353; three runs per case and arm, threshold 1.0.
+- **Result:** every case passed every run with the skill: 9/9, against 4/9
+  without it, mean Δ +0.26, at an estimated 6.41 USD.
+
+| Case                                  | With | Without | Δ     |
+| ------------------------------------- | ---- | ------- | ----- |
+| `commits-each-language-with-its-cell` | 3/3  | 0/3     | +0.44 |
+| `asks-before-keeping-polish-changes`  | 3/3  | 1/3     | +0.33 |
+| `stops-when-a-file-is-missing`        | 3/3  | 3/3     | 0.00  |
+
+The change, described under "How it got there", has no case, since no hook
+runs in the eval workspace; the run checks that nothing else moved,
+including under `/polish`'s new rules, which
+`asks-before-keeping-polish-changes` loads. That case passed one run of
+three without the skill, against none below: the model sometimes asks
+before committing on its own.
+
 ## 2026-12-17: baseline
 
 - **Setup:** `make eval SKILL=done` on the tree committed with this entry;
@@ -54,6 +74,10 @@ These were fixed in the skill:
   and the commit in one step; the edit failed on a non-unique match, the
   commit went through without its cell, and an amend followed. The skill
   now waits for the edit to succeed before staging.
+- **A failed hook blocked the rerun.** Found in review, not by a case: a
+  commit a hook stopped left its files staged, and the next `/done` stopped
+  on them as someone else's. The skill now unstages them, keeping the edits,
+  and stages a cell set by the stopped run.
 
 And these in the eval:
 
