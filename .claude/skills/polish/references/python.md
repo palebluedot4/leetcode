@@ -32,11 +32,17 @@ Each rule names its source, so it can be checked against the source.
   already catches locals. The entry method and its parameters keep LeetCode's
   names (`AGENTS.md`).
   ([PEP 8, Function and Variable Names](https://peps.python.org/pep-0008/#function-and-variable-names))
-- **A name's length follows its scope**: a short name, even one letter, for
-  a loop variable or a local read within a few lines of where it is set; a
-  word for a name read across a long function. pyguide keeps one letter to
-  counters and iterators, but `AGENTS.md`'s short names outrank it, so a
-  short local in a short method is not a change to make.
+- **One letter only where pyguide allows it**: a counter, iterator or plain
+  index (`i`, `j`, `k`, `v`), such as the `j` a lookup returns to pair with
+  `i`; `e` for an exception; `f` for a file; and the algorithm's established
+  notation, such as `AGENTS.md`'s `n`, `k`, `lo`, `hi`, `dp`, a grid's `m, n`
+  or a graph edge's `u, v`. An index with a role in the algorithm gets the
+  role's word: `child`, not `c`, for a heap's child. Every other local gets a
+  word for what it holds, however short its scope: `chars`, not `t`;
+  `count`, not `c`; `sums = self._sums`, not `s = self._sums`. LeetCode's
+  parameter names, such as `s` and `t`, stay (`AGENTS.md`). Go names by
+  scope instead, so the same local may be `s` in Go and `sums` here; each
+  file follows its own language.
   ([pyguide 3.16.1, Names to Avoid](https://google.github.io/styleguide/pyguide.html#3161-names-to-avoid))
 - **One name means one thing in a function, and one thing keeps one name.**
   Check every nested function's parameters against the enclosing locals:

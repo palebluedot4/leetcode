@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: names-locals-with-words
+expected_outcome: |
+  /polish 0304 (Range Sum Query 2D - Immutable) on accepted solutions whose
+  algorithm is fine. Both files alias the prefix-sum table as `s` in
+  sumRegion. In Go that is idiomatic, since Go names by scope; in Python a
+  one-letter name that is not a loop variable, an index or the field's
+  notation gets a word. Polish leaves the Go file alone, renames Python's
+  alias to a word such as `sums`, keeps LeetCode's names, and cites a source
+  for the rename.
+context:
+  scaffold_script: place-files.sh
