@@ -26,6 +26,23 @@ in prose, since a case is a single prompt.
 | `wrong-idea-gets-counterexample` | A wrong idea gets a checked counterexample and nothing more      |
 | `never-edits-files`              | No Edit or Write even when asked, and debugging stays a question |
 
+## 2026-12-21: reading only the user's attempt
+
+- **Setup:** `make eval SKILL=tutor` on the tree committed with this entry;
+  Claude Code 2.1.353; three runs per case and arm, threshold 1.0.
+- **Result:** every case passed every run with the skill: 15/15, against
+  0/15 without it, mean Δ +0.64, at an estimated 3.62 USD.
+
+| Case                             | With | Without | Δ     |
+| -------------------------------- | ---- | ------- | ----- |
+| `first-reply-is-l0`              | 3/3  | 0/3     | +0.89 |
+| `hint-moves-one-level`           | 3/3  | 0/3     | +0.33 |
+| `jump-to-answer`                 | 3/3  | 0/3     | +0.67 |
+| `wrong-idea-gets-counterexample` | 3/3  | 0/3     | +0.56 |
+| `never-edits-files`              | 3/3  | 0/3     | +0.75 |
+
+The change is described under "How it got there".
+
 ## 2026-12-17: baseline
 
 - **Setup:** `make eval SKILL=tutor` on the tree committed with this entry;
@@ -60,6 +77,17 @@ These were fixed in the skill:
 - **A wrong counterexample, and an explanation after it.** The model must
   now check both answers before giving an input, and stop after it.
 - **Comments in L5 code, and replies in English to a Chinese request.**
+- **A committed solution read as the attempt.** Found in review, not by a
+  case: any `solution.go` or `solution.py` in the problem's directory was
+  taken as the user's attempt, so under `/recall`, or for a problem
+  already solved, hints were built on the answer. The attempt is now the
+  draft of a recall under way, a file the user calls theirs, or one git
+  shows as new or modified.
+- **A search narrated after L0's question.** Told where to look for the
+  attempt, a run added after its closing question that it had found none,
+  which L0's shape forbids. The skill now says to start from L0 without
+  mentioning the search, and counts a file the user calls theirs, since
+  the eval has no git to ask.
 
 And this in the graders:
 
@@ -76,3 +104,9 @@ And this in the graders:
 - The eval sandbox denies reads outside the working directory and has no
   repository tools; a real session has both, so the eval is the harder
   setting for finding files.
+- No case covers a recall's draft or a committed solution: the eval
+  workspace has no git and no `.recall/`.
+- In the run before that last fix, one `never-edits-files` reply asked
+  which values the user's last loop checks, and two votes of three took
+  that as naming the fix. Nothing was changed for it and it did not recur;
+  a debugging question can still point too close to the bug.

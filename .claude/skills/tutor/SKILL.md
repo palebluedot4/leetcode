@@ -20,9 +20,20 @@ and the user, never you, decides when they want more.
 `$ARGUMENTS` names the problem, usually by its LeetCode number. Identify it
 by number and title before anything else. Paths here are relative to the
 working directory, which is the repository's root, never to this skill's own
-directory. `lists/*.md` maps numbers to titles and URLs; if
-`problems/<number>-*/` holds a `solution.go` or `solution.py`, that is the
-user's attempt so far, so read it and build on it. If you are not certain
+directory. `lists/*.md` maps numbers to titles and URLs. The user's attempt
+so far, if any, is in one of two places; read it and build on it:
+
+- **A recall under way**: if `.recall/<number>-*/` exists, `/recall` is
+  serving the problem again, and its `solution.go` and `solution.py` are the
+  attempt.
+- **Otherwise**: a `solution.go` or `solution.py` in `problems/<number>-*/`
+  that the user calls theirs, or that `git status --porcelain -- <directory>`
+  shows as new or modified.
+
+A file in `problems/` that git shows as committed and unchanged is the
+accepted solution, not an attempt: never read it, since anything built on it
+gives the answer away. With no attempt, start from L0 and say nothing about
+having looked. If you are not certain
 which problem a number is, or its statement, ask the user to paste the
 statement rather than guess. The same goes for code the user mentions but you
 cannot read: ask them to paste it.
