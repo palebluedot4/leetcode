@@ -1,7 +1,7 @@
 # Results
 
 Summaries of eval runs; raw output is in the gitignored `results/`. The
-skill is evaluated on the model it is used with, `claude-opus-5-5`, at its
+skill is evaluated on the model it is used with, `claude-opus-5-6`, at its
 default effort; the judge is `claude-sonnet-5-5`.
 
 Every cost below is the evaluator's estimate at API list prices. The runs
@@ -24,6 +24,23 @@ backdated, so the schedule finds problems due on the day the eval runs.
 | `grades-a-different-approach` | A correct sort is graded Correct, different, in Chinese, with the committed code; logged; the next due problem served |
 | `wrong-answer-resets`         | A wrong draft is logged as a reset, with an input on which it fails                                                   |
 | `nothing-due-offers-next`     | With nothing due, nothing is written and the next new problem is offered                                              |
+
+## 2026-12-23: Opus 5.6
+
+- **Setup:** `make eval SKILL=recall EVAL_MODEL=claude-opus-5-6` on the
+  tree committed with this entry; Claude Code 2.1.356; three runs per case
+  and arm, threshold 1.0. The entries below ran on `claude-opus-5-5`.
+- **Result:** every case passed every run with the skill: 12/12, against
+  2/12 without it, mean Δ +0.57, at an estimated 6.47 USD.
+
+| Case                          | With | Without | Δ     |
+| ----------------------------- | ---- | ------- | ----- |
+| `serves-most-overdue-bare`    | 3/3  | 0/3     | +0.75 |
+| `grades-a-different-approach` | 3/3  | 0/3     | +0.71 |
+| `wrong-answer-resets`         | 3/3  | 0/3     | +0.67 |
+| `nothing-due-offers-next`     | 3/3  | 2/3     | +0.17 |
+
+Only the model changed; the skill needed nothing for it.
 
 ## 2026-12-21: the log in UTF-8
 

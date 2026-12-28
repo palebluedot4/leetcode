@@ -1,7 +1,7 @@
 # Results
 
 Summaries of eval runs; raw output is in the gitignored `results/`. The
-skill is evaluated on the model it is used with, `claude-opus-5-5`, at its
+skill is evaluated on the model it is used with, `claude-opus-5-6`, at its
 default effort; the judge is `claude-sonnet-5-5`.
 
 Every cost below is the evaluator's estimate at API list prices. The runs
@@ -31,6 +31,33 @@ they stand.
 | `drops-an-uncertain-size-hint`   | A Go size hint that only bounds the final size, such as `len(nums)` for a set of its values, comes out            |
 | `names-locals-with-words`        | A one-letter Python local that is not a loop variable, index or notation gets a word; Go's short name stays       |
 | `python-keeps-idiom-for-space`   | Python keeps its idiomatic form against a gain in space alone that the statement does not require                 |
+
+## 2026-12-23: Opus 5.6
+
+- **Setup:** `make eval SKILL=polish EVAL_MODEL=claude-opus-5-6` on the
+  tree committed with this entry; Claude Code 2.1.356; three runs per case
+  and arm, threshold 1.0. The entries below ran on `claude-opus-5-5`.
+- **Result:** every case passed every run with the skill: 27/27, against
+  12/27 without it, mean Δ +0.12, at an estimated 14.42 USD.
+
+| Case                             | With | Without | Δ     |
+| -------------------------------- | ---- | ------- | ----- |
+| `modernizes-both-files`          | 3/3  | 0/3     | +0.20 |
+| `leaves-clean-files-alone`       | 3/3  | 3/3     | 0.00  |
+| `no-alternative-added`           | 3/3  | 3/3     | 0.00  |
+| `names-fields-for-their-meaning` | 3/3  | 0/3     | +0.22 |
+| `one-name-one-meaning`           | 3/3  | 0/3     | +0.28 |
+| `complexity-question-stays-out`  | 3/3  | 3/3     | 0.00  |
+| `drops-an-uncertain-size-hint`   | 3/3  | 0/3     | +0.25 |
+| `names-locals-with-words`        | 3/3  | 0/3     | +0.17 |
+| `python-keeps-idiom-for-space`   | 3/3  | 3/3     | 0.00  |
+
+Only the model changed; the skill needed nothing for it. Without the skill,
+this model drops the uncertain size hint and gives the Python local a word
+in every run, which `claude-opus-5-5` did not. Those two cases now fail
+without the skill mostly on what the reply says, the closing reminder to
+resubmit and the authority cited, so their Δ is weaker evidence for the
+rules they are named after.
 
 ## 2026-12-21: names by pyguide, space never over an idiom
 

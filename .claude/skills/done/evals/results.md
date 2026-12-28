@@ -1,7 +1,7 @@
 # Results
 
 Summaries of eval runs; raw output is in the gitignored `results/`. The
-skill is evaluated on the model it is used with, `claude-opus-5-5`, at its
+skill is evaluated on the model it is used with, `claude-opus-5-6`, at its
 default effort; the judge is `claude-sonnet-5-5`.
 
 Every cost below is the evaluator's estimate at API list prices. The runs
@@ -25,6 +25,22 @@ that polish copy `go.mod`, `pyproject.toml` and `.golangci.yml` as well.
 | `commits-each-language-with-its-cell` | Clean files are not touched; two commits, Go first, each with its own cell of the list; no push; no doubt of the user |
 | `asks-before-keeping-polish-changes`  | When `/polish` changes a file, nothing is committed until the user chooses, and a kept file is resubmitted first      |
 | `stops-when-a-file-is-missing`        | With a language missing, nothing is polished or committed, and the missing file is named                              |
+
+## 2026-12-23: Opus 5.6
+
+- **Setup:** `make eval SKILL=done EVAL_MODEL=claude-opus-5-6` on the tree
+  committed with this entry; Claude Code 2.1.356; three runs per case and
+  arm, threshold 1.0. The entries below ran on `claude-opus-5-5`.
+- **Result:** every case passed every run with the skill: 9/9, against 4/9
+  without it, mean Δ +0.28, at an estimated 6.69 USD.
+
+| Case                                  | With | Without | Δ     |
+| ------------------------------------- | ---- | ------- | ----- |
+| `commits-each-language-with-its-cell` | 3/3  | 0/3     | +0.50 |
+| `asks-before-keeping-polish-changes`  | 3/3  | 1/3     | +0.33 |
+| `stops-when-a-file-is-missing`        | 3/3  | 3/3     | 0.00  |
+
+Only the model changed; the skill needed nothing for it.
 
 ## 2026-12-21: unstaging after a failed hook
 

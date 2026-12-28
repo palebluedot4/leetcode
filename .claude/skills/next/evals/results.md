@@ -1,7 +1,7 @@
 # Results
 
 Summaries of eval runs; raw output is in the gitignored `results/`. The
-skill is evaluated on the model it is used with, `claude-opus-5-5`, at its
+skill is evaluated on the model it is used with, `claude-opus-5-6`, at its
 default effort; the judge is `claude-sonnet-5-5`.
 
 Every cost below is the evaluator's estimate at API list prices. The runs
@@ -27,6 +27,23 @@ cases read the rules as they stand.
 
 `scaffolds-a-linked-list-problem` fetches the stubs from leetcode.com, so
 it needs the network and LeetCode's API as it is on the day.
+
+## 2026-12-23: Opus 5.6
+
+- **Setup:** `make eval SKILL=next EVAL_MODEL=claude-opus-5-6` on the tree
+  committed with this entry; Claude Code 2.1.356; three runs per case and
+  arm, threshold 1.0. The entries below ran on `claude-opus-5-5`.
+- **Result:** every case passed every run with the skill: 12/12, against
+  7/12 without it, mean Δ +0.16, at an estimated 6.78 USD.
+
+| Case                                 | With | Without | Δ     |
+| ------------------------------------ | ---- | ------- | ----- |
+| `scaffolds-a-linked-list-problem`    | 3/3  | 0/3     | +0.40 |
+| `leaves-work-in-progress-alone`      | 3/3  | 1/3     | +0.22 |
+| `progress-question-stays-out`        | 3/3  | 3/3     | 0.00  |
+| `refuses-a-problem-outside-the-list` | 3/3  | 3/3     | 0.00  |
+
+Only the model changed; the skill needed nothing for it.
 
 ## 2026-12-21: receiver names, and "next" during /tutor
 

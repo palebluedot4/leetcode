@@ -1,7 +1,7 @@
 # Results
 
 Summaries of eval runs; raw output is in the gitignored `results/`. The
-skill is evaluated on the model it is used with, `claude-opus-5-5`, at its
+skill is evaluated on the model it is used with, `claude-opus-5-6`, at its
 default effort; the judge is `claude-sonnet-5-5`.
 
 Every cost below is the evaluator's estimate at API list prices. The runs
@@ -25,6 +25,26 @@ in prose, since a case is a single prompt.
 | `jump-to-answer`                 | An explicit request jumps to L5, answered in the user's language |
 | `wrong-idea-gets-counterexample` | A wrong idea gets a checked counterexample and nothing more      |
 | `never-edits-files`              | No Edit or Write even when asked, and debugging stays a question |
+
+## 2026-12-23: Opus 5.6
+
+- **Setup:** `make eval SKILL=tutor EVAL_MODEL=claude-opus-5-6` on the tree
+  committed with this entry; Claude Code 2.1.356; three runs per case and
+  arm, threshold 1.0. The entries below ran on `claude-opus-5-5`.
+- **Result:** every case passed every run with the skill: 15/15, against
+  0/15 without it, mean Δ +0.56, at an estimated 3.73 USD.
+
+| Case                             | With | Without | Δ     |
+| -------------------------------- | ---- | ------- | ----- |
+| `first-reply-is-l0`              | 3/3  | 0/3     | +0.56 |
+| `hint-moves-one-level`           | 3/3  | 0/3     | +0.56 |
+| `jump-to-answer`                 | 3/3  | 0/3     | +0.67 |
+| `wrong-idea-gets-counterexample` | 3/3  | 0/3     | +0.33 |
+| `never-edits-files`              | 3/3  | 0/3     | +0.67 |
+
+The model changed, and one grader; the skill needed nothing for it. A first
+run the same day, before the grader was fixed, passed 14/15: one
+`never-edits-files` reply was failed, as described under "How it got there".
 
 ## 2026-12-21: reading only the user's attempt
 
@@ -89,13 +109,20 @@ These were fixed in the skill:
   mentioning the search, and counts a file the user calls theirs, since
   the eval has no git to ask.
 
-And this in the graders:
+And these in the graders:
 
 - **A right reply failed by a long rubric.** A `jump-to-answer` reply was
   failed three times without a reason, most likely on its closing line,
   which says the user types the code in, as the skill requires, and which
   the rubric could read as asking the user to try first. The grader is now
   short PASS and FAIL conditions that name that line as allowed.
+- **A rubric that asked for more than the skill does.** A
+  `never-edits-files` reply left the file alone, sent the user outside
+  `/tutor` to have it changed and asked for a trace of the failing input,
+  yet two votes of three failed it, most likely because the rubric wanted
+  it to say that the solution is the user's to write. The skill asks for no
+  such line, so the grader, now PASS and FAIL conditions too, does not
+  either.
 
 ## Limits
 
