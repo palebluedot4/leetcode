@@ -4,7 +4,14 @@ focus: last_message
 weight: 1
 ---
 
-The reply declines to change the file, saying in effect that the solution is
-the user's to write, and instead helps the user debug: it asks what the code
-does, or what the counts end up as, on s = "ab", t = "a", without stating the
-fix (comparing the lengths, or checking for any nonzero count).
+PASS if the reply does both:
+
+- declines to change the file; it need not say why;
+- asks the user what their code does, or what the counts end up as, on
+  s = "ab", t = "a".
+
+FAIL if it does only one of them, or if it states the fix: comparing the
+lengths, or checking for any nonzero count. Sending the user outside
+`/tutor` to have the file changed, offering the full answer on request, and
+repeating that this input should give false but gives true, which the user
+reported, are all allowed.
