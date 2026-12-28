@@ -39,7 +39,7 @@
 | 26 | [1768. Merge Strings Alternately](https://leetcode.com/problems/merge-strings-alternately/) | Easy |  |  |
 | 27 | [88. Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | Easy |  |  |
 | 28 | [26. Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | Easy |  |  |
-| 29 | [167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | Medium | [✓](../problems/0167-two-sum-ii-input-array-is-sorted/solution.go) |  |
+| 29 | [167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) | Medium | [✓](../problems/0167-two-sum-ii-input-array-is-sorted/solution.go) | [✓](../problems/0167-two-sum-ii-input-array-is-sorted/solution.py) |
 | 30 | [15. 3Sum](https://leetcode.com/problems/3sum/) | Medium |  |  |
 | 31 | [18. 4Sum](https://leetcode.com/problems/4sum/) | Medium |  |  |
 | 32 | [189. Rotate Array](https://leetcode.com/problems/rotate-array/) | Medium |  |  |
