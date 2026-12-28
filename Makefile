@@ -149,7 +149,7 @@ node-tools:
 # the model, through append_system_prompt, to run it as "$EVAL_GIT".
 SKILL ?= tutor
 EVAL_GIT ?= $(shell command -v git)
-EVAL_MODEL ?= claude-opus-5-5
+EVAL_MODEL ?= claude-opus-5-6
 EVAL_JUDGE_MODEL ?= claude-sonnet-5-5
 EVAL_MAX_COST_USD ?= 20
 EVAL_ABLATION ?= with-without
