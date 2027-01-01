@@ -1,66 +1,28 @@
-#!/usr/bin/env bash
+#!/bin/bash
 #
-# Checks a commit message header against Conventional Commits 1.0.0 and this
-# repository's use of it (AGENTS.md): a type from the list
-# @commitlint/config-conventional enforces; a scope, if any, that is a
-# language; a description that, under a language scope, names the problem's
-# four-digit number; lowercase, no trailing period, and a header of
-# at most 72 characters.
+# From the template; a change belongs there, except where a line says otherwise.
+#
+# Checks the message of a commit being made, whose file git passes as $1. Git
+# runs this in the root of the working tree, in a clone where `make setup` has
+# set core.hooksPath. Any exit status but 0 stops the commit.
 
 set -euo pipefail
 
-readonly message_file="${1:?usage: commit-msg <path-to-commit-message>}"
-readonly max_header=72
-readonly types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
-readonly scopes='go|python'
-
-# The first line that is neither a comment nor blank.
-header=$(awk '!/^#/ && NF { print; exit }' "${message_file}")
-
-if [[ -z ${header} ]]; then
-	echo "The commit message is empty." >&2
-	exit 1
+if [[ ! -x node_modules/.bin/node ]]; then
+  echo "The commit message cannot be checked: the tools are not installed." >&2
+  echo "The maintainer runs: make setup" >&2
+  exit 1
 fi
 
-# Git writes these itself.
-case "${header}" in
-Merge\ * | Revert\ * | fixup!\ * | squash!\ * | amend!\ *) exit 0 ;;
-esac
+# This project's own (AGENTS.md): under a scope, which is a language, the header
+# names the problem by its four-digit number, so that `git log | grep 0217` finds it.
+header=$(awk '!/^#/ && NF { print; exit }' "$1")
+scoped='^[a-z]+\([^)]*\)!?: '
+number='(^| )[0-9]{4}( |$)'
+if [[ ${header} =~ ${scoped} && ! ${header} =~ ${number} ]]; then
+  echo "Under a language scope, the description names the problem's four-digit number." >&2
+  echo "Example: feat(go): add 0217 contains duplicate" >&2
+  exit 1
+fi
 
-fail() {
-	{
-		echo "$1"
-		echo
-		echo "  got: ${header}"
-		echo
-		echo "Expected: <type>[(scope)][!]: <description>"
-		echo "Types:    ${types//|/, }"
-		echo "Scopes:   ${scopes//|/, }, or none for repository-wide changes"
-		echo "Example:  feat(go): add 0217 contains duplicate"
-	} >&2
-	exit 1
-}
-
-if ! [[ ${header} =~ ^(${types})(\(([a-z]+)\))?!?:\ (.+)$ ]]; then
-	fail "The header does not follow Conventional Commits."
-fi
-scope=${BASH_REMATCH[3]}
-description=${BASH_REMATCH[4]}
-
-if [[ -n ${scope} ]]; then
-	if ! [[ ${scope} =~ ^(${scopes})$ ]]; then
-		fail "The scope must be a language."
-	fi
-	if ! [[ ${description} =~ (^|\ )[0-9]{4}(\ |$) ]]; then
-		fail "Under a language scope, the description names the problem's four-digit number."
-	fi
-fi
-if [[ ${description} =~ ^[A-Z]([^A-Z0-9]|$) ]]; then
-	fail "The description starts with a capitalized word."
-fi
-if [[ ${description} == *. ]]; then
-	fail "The description ends with a period."
-fi
-if ((${#header} > max_header)); then
-	fail "The header is ${#header} characters; the limit is ${max_header}."
-fi
+exec node_modules/.bin/node scripts/harness/check-commit-msg.ts "$1"

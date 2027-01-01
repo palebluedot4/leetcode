@@ -1,28 +1,35 @@
 [project]
 name = "leetcode"
 version = "0.0.0"
-description = "LeetCode solutions; this file pins the Python checkers and the shell tools."
-requires-python = ">=3.14"
+description = "LeetCode solutions in Go and Python"
+requires-python = ">=3.14" # the judge's release (AGENTS.md)
+license = "Apache-2.0"
 
 [dependency-groups]
-# shellcheck-py and shfmt-py ship ShellCheck's and shfmt's release binaries,
-# so uv.lock pins the tools that check the repository's own hooks too.
-dev = ["ruff==0.17.6", "pyright==1.1.414", "shellcheck-py==0.11.0.1", "shfmt-py==4.2.0"]
+dev = ["ruff==0.17.8"]
 
+[tool.uv]
+required-version = ">=0.14.0"
+# A release waits 7 days, because most bad releases are caught within days. To
+# take a security fix sooner, see .claude/rules/dependencies.md.
+exclude-newer = "7 days"
+add-bounds = "exact"
+
+# The template's rules. This project's own rules and exceptions go here.
 [tool.ruff]
-# Prettier owns Markdown (AGENTS.md); ruff would format its code blocks too.
+extend = ".ruff.base.toml"
 # A skill's eval fixtures are written badly on purpose, for /polish to fix;
 # pyright and Go's tools already skip directories that start with a dot.
-extend-exclude = ["*.md", ".claude/skills/*/evals"]
+extend-exclude = [".claude/skills/*/evals"]
 # What the judge implements, declared for pyright in __builtins__.pyi.
 builtins = ["guess", "MountainArray"]
 
-[tool.ruff.lint]
-select = ["E", "F", "I", "N", "UP", "A", "B", "C4", "SIM", "PIE", "PERF", "FURB", "RUF"]
-# LeetCode owns the entry method's name and parameter names, and its stubs'
-# parameters, such as ListNode's `next` (AGENTS.md).
-ignore = ["N802", "N803", "A002"]
+[tool.ruff.lint.extend-per-file-ignores]
+# LeetCode owns the entry method's name and its parameters' names, and those of
+# its stubs, such as ListNode's `next`; a solution holds no prose (AGENTS.md); and
+# random numbers pick a pivot, as quickselect does in 0215, never a secret.
+"problems/**" = ["A002", "D", "N802", "N803", "S311"]
 
 [tool.pyright]
-pythonVersion = "3.14"
-typeCheckingMode = "strict"
+extends = ".pyright.base.json"
+pythonVersion = "3.14" # the same release as requires-python

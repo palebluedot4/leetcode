@@ -12,11 +12,12 @@ import (
 	"testing"
 )
 
-// fakeMake stands in for make. It records how it was run and copies the
-// directory it was pointed at, the snapshot, before the hook removes it.
+// fakeMake stands in for make. It records how it was run and the files that
+// git names in the directory it was pointed at, the snapshot, as the checks
+// ask for them, and copies the snapshot before the hook removes it.
 const fakeMake = `#!/bin/sh
 echo "make $*" >> "$FAKE_LOG"
-echo "UV_PROJECT_ENVIRONMENT=$UV_PROJECT_ENVIRONMENT" >> "$FAKE_LOG"
+echo "files $(git -C "$2" ls-files --cached --others --exclude-standard | xargs)" >> "$FAKE_LOG"
 cp -R "$2" "$FAKE_CHECKED"
 exit "${FAKE_STATUS:-0}"
 `
@@ -42,9 +43,11 @@ func newPreCommitRepo(t *testing.T) preCommitRepo {
 		t.Fatal(err)
 	}
 	tmp := filepath.Join(root, "tmp")
+	dir := filepath.Join(root, "repo")
 	r := preCommitRepo{
-		dir:      filepath.Join(root, "repo"),
-		snapshot: filepath.Join(tmp, "leetcode-pre-commit"),
+		dir: dir,
+		// Named for the repository, so that two worktrees do not share one.
+		snapshot: filepath.Join(tmp, "leetcode-pre-commit"+strings.ReplaceAll(dir, "/", "-")),
 		checked:  filepath.Join(root, "checked"),
 		log:      filepath.Join(root, "log"),
 	}
@@ -106,15 +109,6 @@ func (r preCommitRepo) run(t *testing.T, extra ...string) result {
 	return runScript(t, cmd)
 }
 
-// mustRun runs the hook and stops the test unless it succeeds, since every
-// later check reads what that run left.
-func (r preCommitRepo) mustRun(t *testing.T) {
-	t.Helper()
-	if res := r.run(t); res.status != 0 {
-		t.Fatalf("pre-commit = exit %d, %q; want exit 0", res.status, res.stderr)
-	}
-}
-
 // checkedFile returns the content of name in the snapshot make checked, and
 // whether it was there.
 func (r preCommitRepo) checkedFile(t *testing.T, name string) (string, bool) {
@@ -145,7 +139,9 @@ func TestPreCommitChecksTheIndex(t *testing.T) {
 	r.write(t, "untracked.txt", "untracked")
 	writeFile(t, filepath.Join(r.snapshot, "stale.txt"), "stale", 0o600)
 
-	r.mustRun(t)
+	if res := r.run(t); res.status != 0 {
+		t.Fatalf("pre-commit = exit %d, %q; want exit 0", res.status, res.stderr)
+	}
 
 	tests := []struct {
 		name   string
@@ -169,36 +165,40 @@ func TestPreCommitChecksTheIndex(t *testing.T) {
 
 // TestPreCommitRunsTheGate guards how make is run: on the snapshot, with
 // whichever of the tools installed in the working tree, which git does not
-// track, are there, and the working tree's Python environment.
+// track, are there, and in a repository of its own, where git names the files
+// to check and leaves out the links to those tools.
 func TestPreCommitRunsTheGate(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name  string
 		tools []string
 	}{
-		{"installed", []string{"bin", "node_modules"}},
-		{"not-installed", nil},
+		{"installed", []string{".venv", "bin", "node_modules"}},
+		{"some_installed", []string{"bin"}},
+		{"not_installed", nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			r := newPreCommitRepo(t)
-			r.write(t, ".gitignore", "/bin/\n/node_modules/\n")
+			r.write(t, ".gitignore", "/.venv\n/bin\n/node_modules\n")
 			for _, tool := range tt.tools {
 				r.write(t, filepath.Join(tool, "tool"), "")
 			}
 			r.commit(t)
 
-			r.mustRun(t)
+			if res := r.run(t); res.status != 0 {
+				t.Fatalf("pre-commit = exit %d, %q; want exit 0", res.status, res.stderr)
+			}
 
 			want := []string{
 				"make -C " + r.snapshot + " --no-print-directory check",
-				"UV_PROJECT_ENVIRONMENT=" + filepath.Join(r.dir, ".venv"),
+				"files .gitignore",
 			}
 			if got := readLines(t, r.log); !slices.Equal(got, want) {
 				t.Errorf("pre-commit ran %q; want %q", got, want)
 			}
-			for _, tool := range []string{"bin", "node_modules"} {
+			for _, tool := range []string{".venv", "bin", "node_modules"} {
 				want := ""
 				if slices.Contains(tt.tools, tool) {
 					want = filepath.Join(r.dir, tool)
@@ -216,7 +216,7 @@ func TestPreCommitRunsTheGate(t *testing.T) {
 func TestPreCommitFailsWithTheGate(t *testing.T) {
 	t.Parallel()
 	for _, status := range []int{1, 2} {
-		t.Run("exit-"+strconv.Itoa(status), func(t *testing.T) {
+		t.Run("exit_"+strconv.Itoa(status), func(t *testing.T) {
 			t.Parallel()
 			r := newPreCommitRepo(t)
 			r.write(t, "file.txt", "committed")
@@ -242,7 +242,15 @@ func TestPreCommitChecksAPartialCommit(t *testing.T) {
 	r.write(t, "committed.txt", "after")
 	r.write(t, "staged.txt", "after")
 	r.git(t, "add", "staged.txt")
-	r.git(t, "config", "core.hooksPath", repoPath(t, ".githooks"))
+	// Only this hook: commit-msg needs the tools, which are not here.
+	hooks := filepath.Join(filepath.Dir(r.dir), "hooks")
+	if err := os.Mkdir(hooks, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(repoPath(t, ".githooks/pre-commit"), filepath.Join(hooks, "pre-commit")); err != nil {
+		t.Fatal(err)
+	}
+	r.git(t, "config", "core.hooksPath", hooks)
 
 	r.git(t, "commit", "--quiet", "--message=test: commit one file", "--", "committed.txt")
 
@@ -250,5 +258,34 @@ func TestPreCommitChecksAPartialCommit(t *testing.T) {
 		if got, _ := r.checkedFile(t, name); got != want {
 			t.Errorf("pre-commit under git commit -- committed.txt checked %s = %q; want %q", name, got, want)
 		}
+	}
+}
+
+// TestPreCommitLeavesTheRepositoryAlone guards against the snapshot's
+// repository being made in place of this one: git names this repository and
+// its index in a hook's environment, and git run there would write to them.
+func TestPreCommitLeavesTheRepositoryAlone(t *testing.T) {
+	t.Parallel()
+	r := newPreCommitRepo(t)
+	r.write(t, "file.txt", "committed")
+	r.commit(t)
+	r.write(t, "file.txt", "staged")
+	r.git(t, "add", "file.txt")
+	config := filepath.Join(r.dir, ".git", "config")
+	index := filepath.Join(r.dir, ".git", "index")
+	before := [][]string{readLines(t, config), readLines(t, index)}
+
+	res := r.run(t, "GIT_DIR="+filepath.Join(r.dir, ".git"), "GIT_INDEX_FILE="+index)
+
+	if res.status != 0 {
+		t.Fatalf("pre-commit with GIT_DIR set = exit %d, %q; want exit 0", res.status, res.stderr)
+	}
+	for i, file := range []string{config, index} {
+		if !slices.Equal(readLines(t, file), before[i]) {
+			t.Errorf("pre-commit with GIT_DIR set changed %s", file)
+		}
+	}
+	if got, want := readLines(t, r.log)[1], "files file.txt"; got != want {
+		t.Errorf("pre-commit with GIT_DIR set checked %q; want %q", got, want)
 	}
 }

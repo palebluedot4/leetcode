@@ -2,7 +2,7 @@
 #
 # A repository whose only solved problem, 0217, was committed today.
 
-set -eu
+set -euo pipefail
 
 cp -R "$(dirname "$0")/files/." .
 

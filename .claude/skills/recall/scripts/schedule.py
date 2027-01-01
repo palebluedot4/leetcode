@@ -1,21 +1,23 @@
-"""Schedules /recall: which accepted problems are due to be solved again today.
+"""Schedule /recall: which accepted problems are due again today.
 
 Usage:
     python3 schedule.py due
     python3 schedule.py log NUMBER {pass,reset}
 
-Run from inside the repository. A problem enters the schedule on the day its
-first solution file is committed. Each recall that passes moves it one stage
-on; one that does not resets it to the first stage. The wait before the next
-recall is counted from the last time the problem was written, so a recall
-done late shifts the rest of the schedule rather than losing a step. After
-the last stage the problem leaves the schedule.
+Run from inside the repository. A problem enters the schedule on the day
+its first solution file is committed. Each recall that passes moves it
+one stage on; one that does not resets it to the first stage. The wait
+before the next recall is counted from the last time the problem was
+written, so a recall done late shifts the rest of the schedule rather
+than losing a step. After the last stage the problem leaves the
+schedule.
 
-`due` prints a JSON object: today's date, how many problems were recalled
-today, the backlog (every problem due now), and "due", the problems to
-recall now, most overdue first, at most what is left of the daily limit;
-each names its committed directory and the draft directory to recall it in.
-`log` appends one line to .recall/log, the only state the schedule keeps.
+`due` prints a JSON object: today's date, how many problems were
+recalled today, the backlog (every problem due now), and "due", the
+problems to recall now, most overdue first, at most what is left of the
+daily limit; each names its committed directory and the draft directory
+to recall it in. `log` appends one line to .recall/log, the only state
+the schedule keeps.
 """
 
 import argparse
@@ -25,7 +27,7 @@ import sys
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 INTERVALS = (3, 7, 21)
 DAILY_LIMIT = 5
@@ -55,7 +57,7 @@ class Due:
 
 
 def git(root: Path, *args: str) -> str:
-    """Runs git in the repository and returns its standard output."""
+    """Run git in the repository and return its standard output."""
     return subprocess.run(
         ["git", "-C", str(root), *args],
         check=True,
@@ -65,14 +67,14 @@ def git(root: Path, *args: str) -> str:
 
 
 def repository_root() -> Path:
-    """Returns the root of the repository the working directory is in."""
+    """Return the root of the repository the working directory is in."""
     return Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip())
 
 
 def solved(root: Path) -> dict[str, tuple[str, date]]:
-    """Maps each problem with a committed solution to its directory and day.
+    """Map each problem with a committed solution to directory and day.
 
-    The day is when its first solution file was committed, in local time.
+    The day is when its first solution was committed, in local time.
     """
     head = subprocess.run(
         ["git", "-C", str(root), "rev-parse", "--quiet", "--verify", "HEAD"],
@@ -106,14 +108,14 @@ def solved(root: Path) -> dict[str, tuple[str, date]]:
 
 
 def read_log(root: Path) -> list[Entry]:
-    """Returns the log's entries in the order they were written."""
+    """Return the log's entries in the order they were written."""
     path = root / LOG
-    if not path.exists():
-        return []
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return []  # Nothing has been recalled yet.
     entries: list[Entry] = []
-    for line_number, line in enumerate(
-        path.read_text(encoding="utf-8").splitlines(), 1
-    ):
+    for line_number, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
         match line.split():
@@ -124,8 +126,8 @@ def read_log(root: Path) -> list[Entry]:
     return entries
 
 
-def due(root: Path, today: date) -> dict[str, Any]:
-    """Returns today's schedule, as described above."""
+def due(root: Path, today: date) -> dict[str, object]:
+    """Return today's schedule, as described above."""
     entries = read_log(root)
     recalled_today = {entry.number for entry in entries if entry.day == today}
     backlog: list[Due] = []
@@ -161,7 +163,7 @@ def due(root: Path, today: date) -> dict[str, Any]:
 
 
 def log(root: Path, today: date, number: str, result: Result) -> None:
-    """Appends a recall of a solved problem to the log."""
+    """Append a recall of a solved problem to the log."""
     number = f"{int(number):04d}"
     if number not in solved(root):
         raise SystemExit(f"{number} has no committed solution to recall")
@@ -172,7 +174,7 @@ def log(root: Path, today: date, number: str, result: Result) -> None:
 
 
 def main() -> int:
-    """Runs the subcommand named on the command line."""
+    """Run the subcommand named on the command line."""
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

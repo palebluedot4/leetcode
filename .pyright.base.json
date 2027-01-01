@@ -1,0 +1,7 @@
+{
+  // From the template; changes belong there, and exceptions in pyproject.toml.
+  "typeCheckingMode": "strict",
+  "enableTypeIgnoreComments": false,
+  "reportImplicitOverride": "error",
+  "reportUnnecessaryTypeIgnoreComment": "error"
+}

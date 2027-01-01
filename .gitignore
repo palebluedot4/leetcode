@@ -1,21 +1,44 @@
-# Pinned tools: release binaries from `make tools`, Node tools from pnpm
-/bin/
-/node_modules/
+# Pinned tools: release binaries from `make tools`, Node.js tools from pnpm. No
+# slash at the end, since in a linked worktree they are symlinks
+/bin
+/node_modules
+
+# Build output, and what the tools keep between runs. Caches live here because
+# the agent sandbox cannot write to node_modules
+/dist/
+/.cache/
+
+# macOS
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Per-user Claude Code state; the shared settings are .claude/settings.json
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+
+# Go: test binaries, profiles, a local workspace
+*.test
+*.out
+*.prof
+/go.work
+/go.work.sum
 
 # Python
+/.venv
 __pycache__/
-/.venv/
-/.ruff_cache/
 
-# /recall's log and draft: practice, not solutions
+# This project's own, below this line
+
+# /recall's log and drafts: practice, not solutions
 /.recall/
 
 # Skill eval runs
 /.claude/skills/*/evals/results/
 
-# Per-user agent state
-/.claude/settings.local.json
-/.claude/worktrees/
-
-# macOS
-.DS_Store
+# What the checkers kept before they moved to /.cache/
+/.ruff_cache/

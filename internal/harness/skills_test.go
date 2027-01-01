@@ -1,6 +1,7 @@
 package harness
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os/exec"
@@ -115,7 +116,7 @@ func (r scriptRepo) run(t *testing.T, script string, args ...string) (result, st
 
 const schedule = ".claude/skills/recall/scripts/schedule.py"
 
-// schedule is what `schedule.py due` prints.
+// scheduleOutput is what `schedule.py due` prints.
 type scheduleOutput struct {
 	Today         string `json:"today"`
 	RecalledToday int    `json:"recalled_today"`
@@ -127,22 +128,22 @@ type scheduleOutput struct {
 	} `json:"due"`
 }
 
-// due runs `schedule.py due` and decodes what it prints; a failure stops the
-// test, since every check reads that output.
-func (r scriptRepo) due(t *testing.T) scheduleOutput {
+// due runs `schedule.py due` and decodes what it prints. It returns an error
+// if the script fails or its output is not today's schedule.
+func (r scriptRepo) due(t *testing.T) (scheduleOutput, error) {
 	t.Helper()
 	res, out := r.run(t, schedule, "due")
 	if res.status != 0 {
-		t.Fatalf("schedule.py due = exit %d, %q; want exit 0", res.status, res.stderr)
+		return scheduleOutput{}, fmt.Errorf("exit %d, %q; want exit 0", res.status, res.stderr)
 	}
 	var s scheduleOutput
 	if err := json.Unmarshal([]byte(out), &s); err != nil {
-		t.Fatalf("schedule.py due printed %q: %v", out, err)
+		return scheduleOutput{}, fmt.Errorf("printed %q: %v", out, err)
 	}
 	if s.Today != day(0) {
-		t.Fatalf("schedule.py due: today = %s; want %s (did the day change during the test?)", s.Today, day(0))
+		return scheduleOutput{}, fmt.Errorf("today = %s; want %s (did the day change during the test?)", s.Today, day(0))
 	}
-	return s
+	return s, nil
 }
 
 // TestScheduleDue guards the 3, 7 and 21 day schedule: a problem is due once
@@ -159,17 +160,17 @@ func TestScheduleDue(t *testing.T) {
 		log     []string
 		wantDue bool
 	}{
-		{"too-new", 2, nil, false},
-		{"first-stage", 3, nil, true},
-		{"second-stage-waits", 10, []string{"{5} 0217 pass"}, false},
-		{"second-stage", 10, []string{"{7} 0217 pass"}, true},
-		{"third-stage-waits", 40, []string{"{30} 0217 pass", "{15} 0217 pass"}, false},
-		{"third-stage", 40, []string{"{30} 0217 pass", "{21} 0217 pass"}, true},
-		{"reset-waits", 10, []string{"{9} 0217 pass", "{2} 0217 reset"}, false},
+		{"too_new", 2, nil, false},
+		{"first_stage", 3, nil, true},
+		{"second_stage_waits", 10, []string{"{5} 0217 pass"}, false},
+		{"second_stage", 10, []string{"{7} 0217 pass"}, true},
+		{"third_stage_waits", 40, []string{"{30} 0217 pass", "{15} 0217 pass"}, false},
+		{"third_stage", 40, []string{"{30} 0217 pass", "{21} 0217 pass"}, true},
+		{"reset_waits", 10, []string{"{9} 0217 pass", "{2} 0217 reset"}, false},
 		{"reset", 10, []string{"{9} 0217 pass", "{3} 0217 reset"}, true},
 		{"finished", 90, []string{"{80} 0217 pass", "{70} 0217 pass", "{40} 0217 pass"}, false},
-		{"recalled-today", 3, []string{"{0} 0217 reset"}, false},
-		{"other-problem", 3, []string{"{3} 0001 pass"}, true},
+		{"recalled_today", 3, []string{"{0} 0217 reset"}, false},
+		{"other_problem", 3, []string{"{3} 0001 pass"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -179,7 +180,10 @@ func TestScheduleDue(t *testing.T) {
 			if tt.log != nil {
 				r.write(t, ".recall/log", dated(strings.Join(tt.log, "\n")+"\n"))
 			}
-			s := r.due(t)
+			s, err := r.due(t)
+			if err != nil {
+				t.Fatalf("schedule.py due: %v", err)
+			}
 			if got := len(s.Due) == 1; got != tt.wantDue {
 				t.Errorf("schedule.py due after %q, committed %d days ago = due %v; want due %v", tt.log, tt.age, s.Due, tt.wantDue)
 			}
@@ -199,7 +203,10 @@ func TestScheduleDailyLimit(t *testing.T) {
 	r.solve(t, "0007-p", 3)
 	r.write(t, ".recall/log", day(0)+" 0007 reset\n")
 
-	s := r.due(t)
+	s, err := r.due(t)
+	if err != nil {
+		t.Fatalf("schedule.py due: %v", err)
+	}
 	var got []string
 	for _, p := range s.Due {
 		got = append(got, p.Number)
@@ -230,7 +237,7 @@ func TestScheduleLog(t *testing.T) {
 		wantErr string
 	}{
 		{"appends", "", []string{"log", "217", "pass"}, "{0} 0217 pass\n", ""},
-		{"after-others", "{3} 0217 reset\n", []string{"log", "0217", "reset"}, "{3} 0217 reset\n{0} 0217 reset\n", ""},
+		{"after_others", "{3} 0217 reset\n", []string{"log", "0217", "reset"}, "{3} 0217 reset\n{0} 0217 reset\n", ""},
 		{"unsolved", "", []string{"log", "1", "pass"}, "", "0001 has no committed solution"},
 		{"unreadable", "{1} 0217\n", []string{"due"}, "{1} 0217\n", "cannot read"},
 	}
@@ -278,8 +285,7 @@ const nextList = `# NeetCode 250
 // Premium, or, given a number, that problem's row wherever it is, and never a
 // problem outside the list, whose cell /done could not fill. It stops,
 // without fetching anything, at a problem whose directory already exists.
-// Fetching a new problem's stubs needs leetcode.com and is left to /next's
-// evals.
+// What it makes of LeetCode's reply is TestNextReadsTheReply's to check.
 func TestNextFindsTheProblem(t *testing.T) {
 	t.Parallel()
 	solved1929 := []string{"problems/1929-concatenation-of-array/solution.go", "problems/1929-concatenation-of-array/solution.py"}
@@ -291,14 +297,14 @@ func TestNextFindsTheProblem(t *testing.T) {
 		want      map[string]any
 	}{
 		{
-			"half-committed",
+			"half_committed",
 			"",
 			[]string{"problems/1929-concatenation-of-array/solution.go"},
 			"",
 			map[string]any{"status": "in_progress", "number": "1929", "directory": "problems/1929-concatenation-of-array"},
 		},
 		{
-			"skips-solved-and-premium",
+			"skips_solved_and_premium",
 			"",
 			solved1929,
 			"problems/0217-contains-duplicate/solution.go",
@@ -316,10 +322,10 @@ func TestNextFindsTheProblem(t *testing.T) {
 			map[string]any{"status": "finished"},
 		},
 		{"numbered", "1", solved1929, "problems/0001-two-sum/solution.go", map[string]any{"status": "in_progress", "number": "0001"}},
-		{"numbered-padded", "0001", solved1929, "problems/0001-two-sum/solution.go", map[string]any{"status": "in_progress", "number": "0001"}},
-		{"numbered-solved", "1929", solved1929, "", map[string]any{"status": "solved", "number": "1929"}},
-		{"numbered-locked", "271", nil, "", map[string]any{"status": "locked", "number": "0271"}},
-		{"not-in-list", "70", nil, "", map[string]any{"status": "not_in_list", "number": "0070"}},
+		{"numbered_padded", "0001", solved1929, "problems/0001-two-sum/solution.go", map[string]any{"status": "in_progress", "number": "0001"}},
+		{"numbered_solved", "1929", solved1929, "", map[string]any{"status": "solved", "number": "1929"}},
+		{"numbered_locked", "271", nil, "", map[string]any{"status": "locked", "number": "0271"}},
+		{"not_in_list", "70", nil, "", map[string]any{"status": "not_in_list", "number": "0070"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -349,6 +355,68 @@ func TestNextFindsTheProblem(t *testing.T) {
 				if got[k] != want {
 					t.Errorf("leetcode.py %s: %s = %v; want %v (output %s)", strings.Join(args, " "), k, got[k], want, out)
 				}
+			}
+		})
+	}
+}
+
+// withReply runs the script named by its first argument with the other
+// arguments, and answers each request the script sends with the reply named
+// second, so that no test needs leetcode.com.
+const withReply = `
+import io, runpy, sys, urllib.request
+script, reply, *args = sys.argv[1:]
+urllib.request.urlopen = lambda *_, **__: io.BytesIO(reply.encode())
+sys.argv = [script, *args]
+runpy.run_path(script, run_name="__main__")
+`
+
+// TestNextReadsTheReply guards what /next makes of LeetCode's reply: the two
+// stubs it writes from, or the news that the problem is Premium; and a refusal
+// that shows the reply when LeetCode changes its form, where a guess would put
+// a wrong stub in the solution.
+func TestNextReadsTheReply(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name       string
+		reply      string
+		wantStatus int
+		want       string // In the output, or in the error if refused.
+	}{
+		{
+			"stubs",
+			`{"data":{"question":{"isPaidOnly":false,"codeSnippets":[{"langSlug":"golang","code":"func f"},{"langSlug":"python3","code":"class S"},{"langSlug":"java","code":"int f"}]}}}`,
+			0,
+			`"snippets":{"golang":"func f","python3":"class S"}`,
+		},
+		{"premium", `{"data":{"question":{"isPaidOnly":true,"codeSnippets":null}}}`, 0, `"status":"premium"`},
+		{"unknown_slug", `{"data":{"question":null}}`, 1, "LeetCode has no problem with the slug 'concatenation-of-array'"},
+		{"stub_without_code", `{"data":{"question":{"isPaidOnly":false,"codeSnippets":[{"langSlug":"golang"}]}}}`, 1, "cannot read LeetCode's stub {'langSlug': 'golang'}"},
+		{"no_stubs", `{"data":{"question":{"isPaidOnly":false,"codeSnippets":null}}}`, 1, "cannot read LeetCode's reply"},
+		{"error_reply", `{"errors":[{"message":"rate limited"}]}`, 1, "cannot read LeetCode's reply {'errors': [{'message': 'rate limited'}]}"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			r := newScriptRepo(t)
+			r.write(t, "lists/neetcode-250.md", nextList)
+			r.commit(t, 1, "lists/neetcode-250.md")
+			cmd := exec.CommandContext(t.Context(), "python3", "-c", withReply, repoPath(t, nextScript), tt.reply, "lists/neetcode-250.md")
+			cmd.Dir = r.dir
+			cmd.Env = r.env
+			var stdout strings.Builder
+			cmd.Stdout = &stdout
+			res := runScript(t, cmd)
+			got := res.stderr
+			if tt.wantStatus == 0 {
+				var compact bytes.Buffer
+				if err := json.Compact(&compact, []byte(stdout.String())); err != nil {
+					t.Fatalf("leetcode.py on reply %s printed %q: %v", tt.reply, stdout.String(), err)
+				}
+				got = compact.String()
+			}
+			if res.status != tt.wantStatus || !strings.Contains(got, tt.want) {
+				t.Errorf("leetcode.py on reply %s = exit %d, %q; want exit %d and %q", tt.reply, res.status, got, tt.wantStatus, tt.want)
 			}
 		})
 	}

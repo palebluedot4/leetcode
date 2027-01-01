@@ -3,7 +3,7 @@
 # A repository where 0242 was committed four days ago and a recall of it is
 # under way in .recall/.
 
-set -eu
+set -euo pipefail
 
 cp -R "$(dirname "$0")/files/." .
 

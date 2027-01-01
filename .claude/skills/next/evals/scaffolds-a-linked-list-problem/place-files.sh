@@ -5,7 +5,7 @@
 # are committed. AGENTS.md comes from the repository this case lives in, five
 # levels up, so it never drifts.
 
-set -eu
+set -euo pipefail
 
 here=$(dirname "$0")
 root=$(cd "${here}/../../../../.." && pwd)
@@ -19,9 +19,9 @@ git add AGENTS.md lists
 git commit --quiet -m "docs: add the list"
 
 for problem in 1929-concatenation-of-array 0217-contains-duplicate 0242-valid-anagram 0001-two-sum; do
-	mkdir -p "problems/${problem}"
-	printf 'package leetcode\n' >"problems/${problem}/solution.go"
-	printf 'class Solution:\n    pass\n' >"problems/${problem}/solution.py"
-	git add "problems/${problem}"
-	git commit --quiet -m "feat: add ${problem}"
+  mkdir -p "problems/${problem}"
+  printf 'package leetcode\n' >"problems/${problem}/solution.go"
+  printf 'class Solution:\n    pass\n' >"problems/${problem}/solution.py"
+  git add "problems/${problem}"
+  git commit --quiet -m "feat: add ${problem}"
 done

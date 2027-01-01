@@ -8,12 +8,13 @@ import (
 )
 
 // commitMsg runs .githooks/commit-msg on a message file holding message, as
-// git does before it records a commit.
+// git does before it records a commit: in the root of the working tree.
 func commitMsg(t *testing.T, message string) result {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "COMMIT_EDITMSG")
 	writeFile(t, file, message, 0o600)
 	cmd := exec.CommandContext(t.Context(), repoPath(t, ".githooks/commit-msg"), file)
+	cmd.Dir = repoPath(t, ".")
 	cmd.Env = environ(t)
 	return runScript(t, cmd)
 }
@@ -30,7 +31,7 @@ func TestCommitMsgAccepts(t *testing.T) {
 		{"go", "feat(go): add 0217 contains duplicate\n"},
 		{"python", "feat(python): add 0217 contains duplicate\n"},
 		{"breaking", "fix(go)!: correct 0001 two sum\n"},
-		{"number-last", "perf(go): sort in place in 0912\n"},
+		{"number_last", "perf(go): sort in place in 0912\n"},
 		{"build", "build: bump ruff\n"},
 		{"chore", "chore: ignore the venv\n"},
 		{"ci", "ci: add a workflow\n"},
@@ -41,11 +42,11 @@ func TestCommitMsgAccepts(t *testing.T) {
 		{"test", "test: add go tests for the git hooks\n"},
 		{"acronym", "docs: README links to the lists\n"},
 		{"limit", "docs: " + strings.Repeat("a", 66) + "\n"},
-		{"limit-in-characters", "docs: " + strings.Repeat("é", 66) + "\n"},
-		{"as-git-writes-it", "\n# Please enter the commit message.\n#\nfeat(go): add 0001 two sum\n\n# On branch main\n"},
+		{"limit_in_characters", "docs: " + strings.Repeat("é", 66) + "\n"},
+		{"as_git_writes_it", "\n# Please enter the commit message.\n#\nfeat(go): add 0001 two sum\n\n# On branch main\n"},
 		{"body", "feat(go): add 0001 two sum\n\nA hash map of complements.\n"},
 		{"merge", "Merge branch 'main' into lists\n"},
-		{"git-revert", "Revert \"feat(go): add 0001 two sum\"\n"},
+		{"git_revert", "Revert \"feat(go): add 0001 two sum\"\n"},
 		{"fixup", "fixup! feat(go): add 0001 two sum\n"},
 		{"squash", "squash! feat(go): add 0001 two sum\n"},
 		{"amend", "amend! feat(go): add 0001 two sum\n"},
@@ -69,21 +70,22 @@ func TestCommitMsgRejects(t *testing.T) {
 		message string
 		reason  string
 	}{
-		{"empty", "\n# Please enter the commit message.\n", "The commit message is empty."},
-		{"no-type", "add 0217 contains duplicate\n", "does not follow Conventional Commits"},
-		{"unknown-type", "feature: add the lists\n", "does not follow Conventional Commits"},
-		{"plural-type", "tests: add go tests\n", "does not follow Conventional Commits"},
-		{"capital-type", "Feat: add the lists\n", "does not follow Conventional Commits"},
-		{"no-space", "feat:add the lists\n", "does not follow Conventional Commits"},
-		{"empty-scope", "feat(): add the lists\n", "does not follow Conventional Commits"},
-		{"unknown-scope", "feat(java): add 0217 contains duplicate\n", "The scope must be a language."},
-		{"no-number", "feat(go): add contains duplicate\n", "names the problem's four-digit number"},
-		{"short-number", "feat(go): add 217 contains duplicate\n", "names the problem's four-digit number"},
-		{"long-number", "feat(go): add 02170 contains duplicate\n", "names the problem's four-digit number"},
+		{"empty", "\n# Please enter the commit message.\n", "The message is empty."},
+		{"no_type", "add 0217 contains duplicate\n", "The header is not"},
+		{"unknown_type", "feature: add the lists\n", `"feature" is not a known type.`},
+		{"plural_type", "tests: add go tests\n", `"tests" is not a known type.`},
+		{"capital_type", "Feat: add the lists\n", "The header is not"},
+		{"no_space", "feat:add the lists\n", "The header is not"},
+		{"empty_scope", "feat(): add 0217 contains duplicate\n", `"" is not a scope used here: go, python.`},
+		{"unknown_scope", "feat(java): add 0217 contains duplicate\n", `"java" is not a scope used here: go, python.`},
+		{"no_number", "feat(go): add contains duplicate\n", "names the problem's four-digit number"},
+		{"short_number", "feat(go): add 217 contains duplicate\n", "names the problem's four-digit number"},
+		{"no_number_breaking", "feat(go)!: add contains duplicate\n", "names the problem's four-digit number"},
+		{"long_number", "feat(go): add 02170 contains duplicate\n", "names the problem's four-digit number"},
 		{"capitalized", "feat: Add the lists\n", "starts with a capitalized word"},
-		{"capital-letter", "feat: A new list\n", "starts with a capitalized word"},
+		{"capital_letter", "feat: A new list\n", "starts with a capitalized word"},
 		{"period", "feat: add the lists.\n", "ends with a period"},
-		{"too-long", "docs: " + strings.Repeat("a", 67) + "\n", "The header is 73 characters; the limit is 72."},
+		{"too_long", "docs: " + strings.Repeat("a", 67) + "\n", "The header has 73 characters, over 72."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

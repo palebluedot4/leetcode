@@ -4,7 +4,7 @@
 # only. AGENTS.md comes from the repository this case lives in, five levels
 # up, so it never drifts.
 
-set -eu
+set -euo pipefail
 
 here=$(dirname "$0")
 root=$(cd "${here}/../../../../.." && pwd)

@@ -3,7 +3,7 @@
 # A repository where 0217 was committed ten days ago, 0242 four days ago and
 # 0001 today, and nothing has been recalled yet.
 
-set -eu
+set -euo pipefail
 
 cp -R "$(dirname "$0")/files/." .
 

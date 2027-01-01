@@ -1,9 +1,20 @@
 {
+  "name": "leetcode",
   "private": true,
-  "description": "Pinned Node tools for formatting and linting Markdown; not part of any solution.",
-  "packageManager": "pnpm@12.24.0",
+  "description": "LeetCode solutions in Go and Python",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
+  },
   "devDependencies": {
-    "markdownlint-cli2": "0.24.2",
-    "prettier": "3.10.1"
+    "markdownlint-cli2": "0.25.0",
+    "prettier": "3.10.3",
+    "pyright": "1.1.414"
   }
 }

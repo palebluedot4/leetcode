@@ -5,7 +5,7 @@
 # AGENTS.md comes from the repository this case lives in, five levels up, so
 # it never drifts.
 
-set -eu
+set -euo pipefail
 
 here=$(dirname "$0")
 root=$(cd "${here}/../../../../.." && pwd)
@@ -23,14 +23,14 @@ list=lists/neetcode-250.md
 mkdir -p "${dir}"
 
 printf 'package leetcode\n\nfunc getConcatenation(nums []int) []int {\n\treturn append(nums, nums...)\n}\n' \
-	>"${dir}/solution.go"
+  >"${dir}/solution.go"
 sed -i.bak "/\[1929\./s#| Easy       |     |        |\$#| Easy       | [✓](../${dir}/solution.go) |        |#" "${list}"
 rm "${list}.bak"
 git add "${dir}/solution.go" "${list}"
 git commit --quiet -m "feat(go): add 1929 concatenation of array"
 
 printf 'class Solution:\n    def getConcatenation(self, nums: list[int]) -> list[int]:\n        return nums * 2\n' \
-	>"${dir}/solution.py"
+  >"${dir}/solution.py"
 sed -i.bak "/\[1929\./s#solution.go) |        |\$#solution.go) | [✓](../${dir}/solution.py) |#" "${list}"
 rm "${list}.bak"
 git add "${dir}/solution.py" "${list}"

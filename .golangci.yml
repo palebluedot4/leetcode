@@ -1,86 +1,93 @@
+# From the template; a change belongs there, except where a line says otherwise.
 version: "2"
 
-# Enabling is an allowlist, never `enable-all`: a linter set that grows on its
-# own turns a green check red without anyone changing a line.
-#
-# Left out on purpose, because they fight how a LeetCode solution is written
-# (AGENTS.md): varnamelen (l, r, n, dp are the field's vocabulary), mnd (the
-# constants are the problem's), wsl and nlreturn (blank-line rules), funlen,
-# gocognit, exhaustruct (&ListNode{}), gochecknoglobals (lookup tables),
-# unparam (LeetCode's signatures may hand a solution a parameter it does not
-# need), and revive's default rules, which demand doc comments.
-
+# An allowlist, never `default: all`: a release that adds linters must not turn a green gate red.
 linters:
   default: standard
   enable:
-    # Idiom and modern usage, gated by the go line in go.mod.
+    - bodyclose # bugs; silent where there is nothing to check
+    - containedctx
     - copyloopvar
+    - depguard
+    - durationcheck
+    - errname
+    - errorlint
+    - fatcontext
+    - forbidigo
     - gocritic
+    - godot
+    - misspell
     - modernize
+    - nakedret
+    - nilerr
+    - nilnil
+    - noctx
+    - nolintlint
     - perfsprint
     - predeclared
-    - unconvert
-    - usestdlibvars
-
-    # Logic.
-    - nakedret
     - revive
-    - wastedassign
-
-    # Housekeeping.
-    - misspell
-    - nolintlint
-
-    # The harness's tests (AGENTS.md): every test and subtest parallel, and
-    # helpers and contexts from package testing.
-    - paralleltest
     - thelper
     - tparallel
+    - unconvert
+    - usestdlibvars
     - usetesting
-
+    # This project's own linters go below this line.
+    - paralleltest # .claude/rules/harness-tests.md
+    - wastedassign
   exclusions:
-    # A rule that no longer matches anything is reported, not silently kept.
-    warn-unused: true
+    # This project's exceptions. Nothing here calls a solution, LeetCode does; a
+    # solution holds no prose; and LeetCode owns the names and the parameters of its
+    # stubs, such as userId, also one that the solution does not need (AGENTS.md).
     rules:
-      # Nothing in the repository calls a solution; LeetCode does. Every
-      # entry function would be reported.
       - path: ^problems/
-        linters:
-          - unused
-
+        linters: [unused]
+      - path: ^problems/
+        linters: [revive]
+        text: "^(exported|package-comments|unused-parameter|var-naming):"
+    warn-unused: true
   settings:
-    misspell:
-      locale: US
-    nakedret:
-      max-func-lines: 0
-    nolintlint:
-      require-explanation: true
-      require-specific: true
-    usetesting:
-      context-background: true
-      context-todo: true
-    revive:
-      # An explicit list replaces revive's defaults, which require doc
-      # comments on exported names and packages, and would report what
-      # LeetCode owns: a parameter its signature hands over unused
-      # (unused-parameter) and its own names (var-naming).
+    depguard:
       rules:
+        assertions:
+          deny:
+            - {
+                pkg: github.com/stretchr/testify,
+                desc: "compare with == or go-cmp; see Go Test Comments",
+              }
+    errorlint: { errorf: false } # %v is a legitimate choice: GO-1
+    forbidigo:
+      forbid:
+        - {
+            pattern: '^reflect\.DeepEqual$',
+            msg: "use cmp.Diff from github.com/google/go-cmp",
+          }
+    misspell: { locale: US }
+    modernize: { disable: [omitzero] } # deletes omitempty, which encoding/json/v2 reads
+    nakedret: { max-func-lines: 0 } # this project's own: solutions are short
+    nolintlint: { require-explanation: true, require-specific: true }
+    usetesting: { context-background: true, context-todo: true } # this project's own
+    revive:
+      enable-default-rules: true # naming a rule drops the defaults otherwise
+      rules:
+        - name: package-naming
+          arguments: [{ check-extra-bad-name: true }]
+        - name: string-format
+          arguments:
+            - [
+                "fmt.Errorf[0]",
+                "!/^(failed to|unable to|could not|couldn.t) .*%[vw]$/",
+                'name the action: "load config: %w"',
+              ]
+            - [
+                "t.Errorf[0],t.Fatalf[0]",
+                "!/^(got|expected|want) /",
+                'write "Func(%v) = %v, want %v"',
+              ]
+        # This project's own, for solutions; revive's default rules lack them.
         - name: bool-literal-in-expr
         - name: early-return
-        - name: empty-block
         - name: identical-branches
-        - name: increment-decrement
-        - name: indent-error-flow
-        - name: range
-        # A receiver follows Go's naming, not the stub's `this` (AGENTS.md).
-        - name: receiver-naming
-        - name: superfluous-else
         - name: unconditional-recursion
-        - name: unreachable-code
-        - name: var-declaration
 
 formatters:
-  enable:
-    - gofumpt
-    # A pasted solution must bring exactly the imports it uses (AGENTS.md).
-    - goimports
+  enable: [gofmt, goimports]

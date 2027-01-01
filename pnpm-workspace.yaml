@@ -1,8 +1,23 @@
-# Marks this directory as the pnpm root, so pnpm never walks up the filesystem
-# and adopts an unrelated workspace. There are no sub-packages.
+# Marks this directory as the pnpm root, so pnpm never adopts a workspace
+# further up.
+
+# A release waits 7 days (in minutes) before pnpm takes it, because most bad
+# releases are caught within days. To take a security fix sooner, list its exact
+# version under minimumReleaseAgeExclude, with the advisory beside it.
+minimumReleaseAge: 10080
+
+# Fail when a package is published with weaker proof of origin than before.
+trustPolicy: no-downgrade
+
+# `pnpm add` writes an exact version.
+savePrefix: ""
+
+# `pnpm run` and `pnpm exec` stop when node_modules is stale instead of
+# installing. Only `make tools` installs.
+verifyDepsBeforeRun: error
 
 overrides:
-  # GHSA-238p-pmpm-9mq7: prototype pollution in KaTeX, fixed in 0.18.2;
-  # reached through markdownlint's math extension. Remove once markdownlint
-  # depends on a patched version.
-  katex: ^0.18.2
+  # GHSA-238p-pmpm-9mq7: prototype pollution in KaTeX, fixed in 0.18.2. It
+  # comes with markdownlint, which never calls it. Remove once markdownlint
+  # depends on a fixed version.
+  katex: 0.18.2

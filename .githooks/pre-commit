@@ -1,4 +1,7 @@
-#!/usr/bin/env bash
+#!/bin/bash
+#
+# This project's own. Git runs it before each commit, in a clone where
+# `make setup` has set core.hooksPath. Any exit status but 0 stops the commit.
 #
 # The repository's only gate: there is no CI. It runs `make check` on a
 # snapshot of the index, which is exactly what the commit will contain:
@@ -10,22 +13,30 @@
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
-snapshot="${TMPDIR:-/tmp}/leetcode-pre-commit"
+snapshot="${TMPDIR:-/tmp}/leetcode-pre-commit${root//\//-}"
 
-# A fixed path, emptied first, so the linters' caches, keyed by path, keep
+# One path for each worktree, so that two can commit at the same time. It stays the
+# same, and is emptied first, so that the linters' caches, keyed by path, keep
 # working from one commit to the next.
 rm -rf "${snapshot}"
 mkdir -p "${snapshot}"
 trap 'rm -rf "${snapshot}"' EXIT
 git -C "${root}" checkout-index --all --prefix="${snapshot}/"
 
+# The checks ask git which files there are, so the snapshot is a repository of its
+# own. Git names this repository and its index in the hook's environment; left
+# there, the names would send those questions here.
+git_variables=$(git rev-parse --local-env-vars)
+# shellcheck disable=SC2086 # one variable a word
+unset ${git_variables}
+git init --quiet --template= --initial-branch=snapshot "${snapshot}"
+
 # The installed tools come from the working tree; the snapshot has only what
 # git tracks.
-for tool in bin node_modules; do
-	if [[ -e "${root}/${tool}" ]]; then
-		ln -s "${root}/${tool}" "${snapshot}/${tool}"
-	fi
+for tool in .venv bin node_modules; do
+  if [[ -e "${root}/${tool}" ]]; then
+    ln -s "${root}/${tool}" "${snapshot}/${tool}"
+  fi
 done
-export UV_PROJECT_ENVIRONMENT="${root}/.venv"
 
 make -C "${snapshot}" --no-print-directory check

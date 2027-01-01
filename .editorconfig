@@ -8,15 +8,18 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-[*.go]
+[{Makefile,*.mk,*.go,go.mod}]
 indent_style = tab
 
 [*.py]
 indent_size = 4
 
+# shfmt reads these: the layout of Google's Shell Style Guide. They are in two
+# sections because one combined glob missed scripts below the root.
 [*.sh]
-indent_style = tab
+binary_next_line = true
+case_indent = true
 
-# A section whose glob contains a slash matches from this directory only.
-[{Makefile,.githooks/*}]
-indent_style = tab
+[.githooks/*]
+binary_next_line = true
+case_indent = true

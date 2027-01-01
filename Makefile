@@ -1,169 +1,143 @@
-# `make check` is the only gate: there is no CI. LeetCode's judge decides
-# whether a solution is correct, so solutions have no tests; the harness's
-# scripts do, in internal/harness. The pre-commit hook runs it on a snapshot
-# of what the commit stages; run by hand, it checks the working tree.
+# One entry point for every check. From the template; changes belong there, and
+# this project's own targets in project.mk.
 #
-# On a fresh machine with Go, a C compiler (on macOS, the Command Line Tools;
-# `go test -race` needs cgo), uv, Node.js, pnpm, jq and Claude Code installed,
-# `make setup` installs everything else.
+# `make check` is the definition of done. It is fast and offline, so it runs
+# every time Claude stops, and it installs nothing: `make setup` does.
+#
+# macOS ships GNU Make 3.81, which ignores .SHELLFLAGS and .ONESHELL, so a
+# recipe line is one command and logic goes in scripts/.
 
-GO ?= go
+SHELL := /bin/bash
 
-# golangci-lint's release binary, pinned here by version and by the SHA-256 of
-# each platform's archive, as the release's checksums file listed them when
-# the version was pinned; a later change to the release then fails the
-# install instead of reaching every commit. Installed into ./bin under a
-# versioned name, so a bump is a reinstall. .claude/hooks/format.sh reads the
-# version line. Bump all five lines together.
-GOLANGCI_LINT_VERSION ?= v2.15.0
-GOLANGCI_LINT_SHA256_darwin_amd64 := 767b899a28285e88ded2823d5dcc4bc5ef681173eb2d80f029a7b17ee4ece3b8
-GOLANGCI_LINT_SHA256_darwin_arm64 := d1e409481a8ca846c4bc97e781eb5cb1bd5c23353a0b3977a1cbda1b1b6447d5
-GOLANGCI_LINT_SHA256_linux_amd64 := 9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea
-GOLANGCI_LINT_SHA256_linux_arm64 := b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998
-GOLANGCI_LINT := bin/golangci-lint-$(GOLANGCI_LINT_VERSION)
+# The pinned tools, called directly: `pnpm run` may try to repair the install
+# first, which the agent sandbox refuses.
+NODE := node_modules/.bin/node
+# These find no files themselves: on-files.sh says why.
+ON_FILES := scripts/harness/on-files.sh
+PRETTIER := $(ON_FILES) -- node_modules/.bin/prettier --log-level warn --ignore-unknown
+SHELL_FILES := $(ON_FILES) '*.sh' '.githooks/*'
+# A colon makes markdownlint take a name as it is, not as a pattern.
+MARKDOWNLINT := $(ON_FILES) --prefix=: '*.md' -- node_modules/.bin/markdownlint-cli2 --no-globs
+GOLANGCI_LINT := bin/golangci-lint
+GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
+RUFF := .venv/bin/ruff
+# PYTHONPATH, since the .venv of a linked worktree is the main checkout's, and so
+# has the package from there.
+PYTEST := PYTHONPATH=src .venv/bin/python -m pytest --quiet
 
-OS := $(shell uname -s | tr '[:upper:]' '[:lower:]')
-ARCH := $(shell uname -m)
-GOLANGCI_ARCH := $(patsubst x86_64,amd64,$(patsubst aarch64,arm64,$(ARCH)))
-
-# Python's checkers and the shell tools are pinned in pyproject.toml and
-# locked in uv.lock.
-UV_RUN := uv run --frozen
-
-# Node tools are pinned, with their whole dependency tree and overrides, by
-# pnpm-lock.yaml, and reinstalled when its content changes; not its
-# timestamp, which a git checkout rewrites, and not a comment in
-# package.json or pnpm-workspace.yaml, which changes no dependency.
-NODE_TOOLS := node-tools
-NODE_LOCK_SUM := $(shell shasum -a 256 pnpm-lock.yaml 2>/dev/null | cut -d' ' -f1)
-PRETTIER := node_modules/.bin/prettier
-MARKDOWNLINT := node_modules/.bin/markdownlint-cli2
-
-SHELL_SCRIPTS := $(wildcard .githooks/* .claude/hooks/*.sh .claude/skills/*/evals/*/*.sh)
+# The parts of `make check`. project.mk may add to them.
+CHECKS := format-check markdown-lint shell-lint
+CHECKS += lint test
+CHECKS += typecheck
+CHECKS += harness-check
 
 .DEFAULT_GOAL := help
-.PHONY: help setup tools node-tools hooks check fmt go-check test \
-	python-check shell-check doc-check eval
 
-help: ## Show the available targets
-	@awk 'BEGIN { FS = ":.*## " } /^[a-z%-]+:.*## / { printf "  %-14s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+include project.mk
 
-setup: tools hooks ## Once per clone: pinned tools and git hooks
+.PHONY: help
+help: ## Show the targets
+	@awk 'BEGIN { FS = ":.*## " } /^[a-z-]+:.*## / { printf "  %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-tools: $(GOLANGCI_LINT) $(NODE_TOOLS) ## Install every pinned tool
-	uv sync --frozen
-	$(UV_RUN) pyright --version >/dev/null
+.PHONY: setup
+setup: tools hooks ## Once per clone, and after a pin changes: tools and git hooks
 
-hooks: ## Install the repository's git hooks
+.PHONY: tools
+tools: unshare ## Install the pinned tools (network)
+	pnpm install
+	uv sync $(if $(CI),--locked)
+	go mod download
+	@# What the same command in `lint` reads offline: also the tests of dependencies.
+	go mod tidy -diff >/dev/null || true
+	$(NODE) scripts/harness/tools.ts install
+
+# A worktree that Claude Code makes has links to the main checkout's tools. An
+# installation would change those, so it starts with directories of its own.
+.PHONY: unshare
+unshare:
+	find . -maxdepth 1 -type l \( -name node_modules -o -name bin -o -name .venv \) -delete
+
+.PHONY: hooks
+hooks:
 	git config core.hooksPath .githooks
 
-check: go-check test python-check shell-check doc-check ## Lint everything, check its formatting, and test the harness
+.PHONY: check
+check: $(CHECKS) ## The definition of done
 
-fmt: $(GOLANGCI_LINT) $(NODE_TOOLS) ## Format everything in place
+.PHONY: fmt
+fmt: installed ## Format and fix everything in place
+	@# The fixes come before the layout, which they can spoil. The dash goes on
+	@# after a problem that has no fix: `make check` reports it.
+	-$(MARKDOWNLINT) --fix
+	$(PRETTIER) --write
+	-$(GOLANGCI_LINT) run --fix ./...
 	$(GOLANGCI_LINT) fmt ./...
-	$(UV_RUN) ruff check --fix-only --quiet .
-	$(UV_RUN) ruff format .
-	$(UV_RUN) shfmt -w $(SHELL_SCRIPTS)
-	$(PRETTIER) --write --log-level warn .
-	$(MARKDOWNLINT) --fix
+	$(RUFF) check --fix-only --quiet .
+	$(RUFF) format --quiet .
+	$(SHELL_FILES) -- bin/shfmt -w
 
-# go vet runs on its own as well as inside golangci-lint: its stdversion
-# analyzer is what rejects a standard-library API newer than the go line in
-# go.mod, which is the judge's release.
-go-check: $(GOLANGCI_LINT) ## Lint Go and check its formatting
+.PHONY: format-check
+format-check: installed ## Formatting
+	$(PRETTIER) --check
 	$(GOLANGCI_LINT) fmt --diff ./...
-	$(GOLANGCI_LINT) run ./...
-	$(GO) vet ./...
+	$(RUFF) format --check .
 
-# The harness's tests run the hooks and the skills' scripts as git, Claude
-# Code and the skills do (internal/harness); internal/layout checks the form
-# of every problem. -shuffle also keeps go test from caching a result: the
-# scripts are read by child processes, which its cache does not track. -race
-# needs cgo, which on macOS needs the Command Line Tools. Solutions have no
-# tests, so only internal/ is listed, not a hundred packages without one.
-test: ## Test the harness's scripts and check the problems' layout
-	$(GO) test -race -shuffle=on ./internal/...
-
-# pyright skips every directory that starts with a dot, even one its include
-# names, so the skills' scripts get a run of their own, rooted in
-# .claude/skills, whose pyrightconfig.json extends pyproject.toml.
-python-check: ## Lint and type-check Python and check its formatting
-	$(UV_RUN) ruff format --check .
-	$(UV_RUN) ruff check .
-	$(UV_RUN) pyright
-	$(UV_RUN) pyright -p .claude/skills
-
-shell-check: ## Lint the repository's shell scripts and check their formatting
-	$(UV_RUN) shellcheck $(SHELL_SCRIPTS)
-	$(UV_RUN) shfmt -d $(SHELL_SCRIPTS)
-
-# Prettier formats Markdown, YAML and JSON; markdownlint lints the Markdown.
-doc-check: $(NODE_TOOLS) ## Check Markdown, YAML and JSON formatting, and lint Markdown
-	$(PRETTIER) --check --log-level warn .
+.PHONY: markdown-lint
+markdown-lint: installed ## Markdown, by markdownlint
 	$(MARKDOWNLINT)
 
-$(GOLANGCI_LINT):
-	@mkdir -p bin
-	@set -e; v=$(GOLANGCI_LINT_VERSION:v%=%); \
-	name=golangci-lint-$$v-$(OS)-$(GOLANGCI_ARCH); \
-	sum=$(GOLANGCI_LINT_SHA256_$(OS)_$(GOLANGCI_ARCH)); \
-	if [ -z "$$sum" ]; then echo "no pinned checksum for $$name" >&2; exit 1; fi; \
-	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-	curl -fsSL -o "$$tmp/$$name.tar.gz" \
-		"https://github.com/golangci/golangci-lint/releases/download/$(GOLANGCI_LINT_VERSION)/$$name.tar.gz"; \
-	echo "$$sum  $$name.tar.gz" | (cd "$$tmp" && shasum -a 256 -c - >/dev/null); \
-	tar -xzf "$$tmp/$$name.tar.gz" -C "$$tmp"; \
-	mv "$$tmp/$$name/golangci-lint" $@
-	@echo "installed $@"
+.PHONY: shell-lint
+shell-lint: installed ## Shell scripts, by ShellCheck, shfmt and this system's Bash
+	$(SHELL_FILES) -- bin/shellcheck
+	$(SHELL_FILES) -- bin/shfmt -d
+	$(SHELL_FILES) --each -- /bin/bash -n
 
-node-tools:
-	@if [ "$$(cat node_modules/.lock-sum 2>/dev/null)" != "$(NODE_LOCK_SUM)" ]; then \
-		pnpm install --frozen-lockfile && echo "$(NODE_LOCK_SUM)" > node_modules/.lock-sum; \
-	fi
+.PHONY: lint
+lint: installed ## Code, by each language's linter
+	go mod tidy -diff
+	$(GOLANGCI_LINT) run ./...
+	$(RUFF) check .
 
-# Skill evals run full Claude sessions on the logged-in credential: they draw
-# on the plan's usage, or bill API credit if ANTHROPIC_API_KEY is set, so they
-# are never part of the gate. Each case runs with the skill and again without
-# it, so a result shows what the skill adds (Δ), not only that the case
-# passed; a case that passes without the skill too is a regression guard, not
-# evidence the skill helps. EVAL_ABLATION=none halves the cost while iterating
-# on graders. The model is the one the skills are used with, at its default
-# effort; EVAL_MODEL=<model> runs them on another. The cost cap is the
-# evaluator's list-price estimate, not a bill. They run
-# outside Claude Code's sandbox only: the evaluator starts a sandbox of its
-# own. The target is the skills directory, with the skill's evals/ picked by
-# --eval-dir, because a case may load only plugins under the target: /done's
-# cases load /polish beside /done through their prompt.md's plugins, and a
-# case that names none loads only its own skill. --scaffold runs each case's
-# place-files.sh, written here; Edit and Write are granted so a case can check
-# that /tutor never uses them and that /polish does, and Bash because /next,
-# /recall and /done run their scripts and git. The evaluator's sandbox lets
-# shell commands reach only the domains granted as WebFetch(domain:...), and
-# /next's script fetches the stubs from leetcode.com. --allow-tools takes every
-# word after it, so it goes last.
-#
-# Inside a run, the shell resolves `git` to /usr/bin/git whatever PATH says,
-# and on macOS that is an Xcode shim the evaluator's sandbox will not run; a
-# git called by its full path works. The run inherits EVAL_* variables, so
-# EVAL_GIT carries this machine's git in, and the cases that need git tell
-# the model, through append_system_prompt, to run it as "$EVAL_GIT".
-SKILL ?= tutor
-EVAL_GIT ?= $(shell command -v git)
-EVAL_MODEL ?= claude-opus-5-6
-EVAL_JUDGE_MODEL ?= claude-sonnet-5-5
-EVAL_MAX_COST_USD ?= 20
-EVAL_ABLATION ?= with-without
-# Extra flags, e.g. --keep-temp to read each run's workspace and trace
-# afterwards, or --case <name> to run one case.
-EVAL_FLAGS ?=
+.PHONY: typecheck
+typecheck: installed ## Types
+	node_modules/.bin/pyright --pythonpath .venv/bin/python
 
-eval: ## Run a skill's evals (SKILL=tutor|polish|next|recall|done); uses plan usage or API credit
-	@test -d .claude/skills/$(SKILL)/evals || { echo ".claude/skills/$(SKILL) has no evals/ yet" >&2; exit 1; }
-	@echo "== $(SKILL) on $(EVAL_MODEL)"
-	@EVAL_GIT=$(EVAL_GIT) DISABLE_AUTOUPDATER=1 claude plugin eval .claude/skills --eval-dir $(SKILL)/evals \
-		--model $(EVAL_MODEL) --judge-model $(EVAL_JUDGE_MODEL) --ablation $(EVAL_ABLATION) \
-		--max-cost-usd $(EVAL_MAX_COST_USD) --no-publish --scaffold $(EVAL_FLAGS) \
-		--allow-tools Edit Write Bash "WebFetch(domain:leetcode.com)"
+.PHONY: test
+test: installed ## Tests
+	go test -race -shuffle=on ./...
+	$(PYTEST)
 
-print-%: ## Print a variable, e.g. make print-GOLANGCI_LINT
-	@echo $($*)
+.PHONY: build
+build: installed ## What the project ships, into dist/
+	CGO_ENABLED=0 go build -trimpath -o dist/ ./...
+
+.PHONY: harness-check
+harness-check: installed ## The hooks still refuse, and AGENTS.md names files that exist
+	$(NODE) scripts/harness/self-check.ts
+
+.PHONY: outdated
+outdated: ## Updates; for Go with their dates, the others have waited 7 days (network)
+	pnpm outdated --long --include-github-actions || true
+	uv tree --outdated --depth 1
+	go list -m -u -f '{{if and .Update (not .Indirect)}}{{.Path}} {{.Version}} -> {{.Update.Version}} ({{.Update.Time.Format "2006-01-02"}}){{end}}' all
+	uvx copier@9.19.3 check-update --quiet \
+		|| echo "The template has a newer version, or could not be read. Its notes: https://github.com/palebluedot4/nebula/releases"
+
+.PHONY: audit
+audit: govulncheck ## Known vulnerabilities in what is locked (network)
+	pnpm audit
+	uv audit --locked --preview-features audit-command
+
+.PHONY: govulncheck
+govulncheck: ## Known vulnerabilities that the Go code reaches (network)
+	$(GOVULNCHECK) ./...
+
+.PHONY: template-update
+template-update: installed ## Take the template's changes, on a branch, after reading its notes (network)
+	$(NODE) scripts/harness/template-update.ts
+
+# The first line's message is for a clone where nothing is installed yet.
+.PHONY: installed
+installed:
+	@[[ -x $(NODE) ]] || { echo "The tools are not installed. The maintainer runs: make setup" >&2; exit 1; }
+	@$(NODE) scripts/harness/tools.ts check

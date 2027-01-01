@@ -1,0 +1,42 @@
+# From the template; changes belong there, and exceptions in pyproject.toml,
+# as `ignore` or `extend-per-file-ignores` under [tool.ruff.lint]. There `select`
+# and `per-file-ignores` would replace the lists below.
+cache-dir = ".cache/ruff"
+# Prettier owns Markdown; ruff would format its code blocks too.
+extend-exclude = ["*.md"]
+
+[lint]
+select = [
+  "F", "E", "W", "PLE", "PLW", "B", "ASYNC", "T10", "RUF", # mistakes
+  "BLE", "TRY", "G", "LOG", "S", # errors, logging, security
+  "I", "TID", "PLC", "N", "A", # imports and names
+  "ANN", "PYI", "UP", "FURB", # types and current idiom
+  "C4", "PIE", "PERF", "RET", "SIM", # simpler code
+  "D", "D401", # docstrings; the Google convention alone turns D401 off
+  "PT", # tests
+  "ERA", "TD", "PGH", # dead code, TODO form, exceptions that name no rule
+]
+ignore = [
+  "E501", # the formatter owns line length; W505 checks comments
+  "D105", # no source asks for docstrings on magic methods
+  "TRY003", # ValueError with a message is the idiom
+  "S603", "S607", # report ordinary subprocess calls
+  "TD002", # a TODO names a link, not a person
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["D", "S101"]
+
+[lint.pycodestyle]
+max-doc-length = 72 # PEP 8, for comments and docstrings; the formatter does not wrap them
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[lint.flake8-tidy-imports.banned-api]
+"__future__.annotations".msg = "Annotations are lazy since Python 3.14."
+"typing.Any".msg = "Use object and narrow it, or a type parameter."
+"typing.TYPE_CHECKING".msg = "Import at the top; if that is a cycle, move the shared type."
