@@ -1,15 +1,33 @@
 # leetcode
 
-LeetCode solutions in Go and Python, worked through
-[NeetCode 250](lists/neetcode-250.md) pattern by pattern rather than by
-problem number. Each problem keeps one final solution per language, each
-written in its own language's idiom, never translated from the other.
+LeetCode solutions in Go and Python.
 
-> [!IMPORTANT]
-> Solutions have no tests. Every solution pastes into LeetCode as is, apart
-> from Go's `package` line; the judge's Accepted is what makes a solution
-> correct. Only the harness's scripts are tested, in
-> [`internal/harness/`](internal/harness/).
+Personal project, in use. Issues are welcome; pull requests are not expected.
+
+The problems come from [NeetCode 250](lists/neetcode-250.md), worked through
+pattern by pattern rather than by problem number. Each problem keeps one final
+solution per language, written in that language's own idiom and never translated
+from the other.
+
+Every solution pastes into LeetCode as is, apart from Go's `package` line. None
+has tests: the judge's Accepted is what makes it correct.
+
+## Quick start
+
+To read a solution, open its problem's directory in [problems/](problems/), or
+follow a ✓ in [the list](lists/neetcode-250.md).
+
+To work on problems here, you need Git, Make, [Go](https://go.dev/dl/),
+[uv](https://docs.astral.sh/uv/), [pnpm](https://pnpm.io/installation) and
+[Claude Code](https://code.claude.com/), on macOS or Linux. Linux also
+needs a C compiler, for Go's race detector.
+
+```sh
+git clone https://github.com/palebluedot4/leetcode.git
+cd leetcode
+make setup   # the pinned tools and the git hooks
+claude       # then type /next
+```
 
 ## The path
 
@@ -74,14 +92,9 @@ The slash commands are Claude Code skills:
   changed, and commits each language on its own, filling its cell in the
   list.
 
-Each skill has evals: cases that each check one of its rules, run on Opus,
-the model it is used with. `make eval SKILL=<name>` runs them,
-and each skill's results list its cases and summarize every run:
-[`/recall`](.claude/skills/recall/evals/results.md),
-[`/next`](.claude/skills/next/evals/results.md),
-[`/tutor`](.claude/skills/tutor/evals/results.md),
-[`/polish`](.claude/skills/polish/evals/results.md) and
-[`/done`](.claude/skills/done/evals/results.md).
+Each skill has evals, cases that run with the skill and without it, and the
+latest results are in `evals/results.md` beside the skill, for example
+[`/tutor`'s](.claude/skills/tutor/evals/results.md).
 
 ## What a problem looks like
 
@@ -97,47 +110,23 @@ The directory is the problem's number and its slug from the LeetCode URL.
 Python a provided class opens `solution.py` instead, and a provided API is
 declared in [`__builtins__.pyi`](__builtins__.pyi).
 
-## Toolchain
-
-The judge's language versions are the ceiling. Each toolchain is pinned to
-them, so newer syntax or a newer library call fails locally instead of at the
-judge.
-
-| Language             | Judge       | Formatted by       | Checked by                                 |
-| -------------------- | ----------- | ------------------ | ------------------------------------------ |
-| Go                   | Go 1.27     | gofumpt, goimports | golangci-lint (with `modernize`), `go vet` |
-| Python               | Python 3.14 | ruff               | ruff, pyright in strict mode               |
-| Markdown, YAML, JSON | n/a         | Prettier           | Prettier, markdownlint for Markdown        |
-| Shell                | n/a         | shfmt              | ShellCheck                                 |
-
-Every checker's version is pinned too, in the [Makefile](Makefile),
-[pyproject.toml](pyproject.toml) with `uv.lock`, and
-[package.json](package.json) with `pnpm-lock.yaml`.
-
-## Getting started
-
-With [Go](https://go.dev/), [uv](https://docs.astral.sh/uv/),
-[Node.js](https://nodejs.org/), [pnpm](https://pnpm.io/),
-[jq](https://jqlang.org/) and [Claude Code](https://code.claude.com/) installed:
+## Development
 
 ```sh
-make setup   # once per clone: pinned tools and git hooks
-make fmt     # format everything in place
-make check   # lint everything; the pre-commit hook checks what a commit stages
+make check   # every check; the pre-commit hook runs it on what a commit holds
+make fmt     # format and fix everything in place
+make help    # everything else
 ```
 
-`make help` lists the rest.
+Go and Python are pinned to the versions that LeetCode's judge runs, so newer
+syntax or a newer library call fails here instead of there.
 
-## Conventions
+The checks come from [nebula](https://github.com/palebluedot4/nebula), a project
+template, and `make template-update` takes its changes.
 
-[AGENTS.md](AGENTS.md) holds them all, for people and agents alike: what a
-solution may and may not contain, where LeetCode's platform overrides the
-style guides, the order of those style guides, and how commits are written:
-
-```text
-feat(go): add 0206 reverse linked list
-feat(python): add 0206 reverse linked list
-```
+Conventions, for people and coding agents, are in [AGENTS.md](AGENTS.md). What
+each check and hook is for, and what Claude Code needs here, is in
+[docs/harness.md](docs/harness.md).
 
 ## License
 

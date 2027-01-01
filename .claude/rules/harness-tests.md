@@ -2,27 +2,22 @@
 paths:
   - "internal/harness/**"
   - ".githooks/**"
-  - ".claude/hooks/**"
   - ".claude/skills/*/scripts/**"
 ---
 
 # Harness tests
 
-The git hooks and `.claude/hooks/format.sh` stand between every edit and
-every commit, and the skills' scripts decide what `/recall` and `/next`
-serve, so unlike a solution they are tested: `internal/harness/` runs each
-as git, Claude Code or its skill does, against a scratch project with fake
-tools. The format hook, like every command hook, runs outside Claude Code's
-sandbox with the maintainer's access; so `bin/`, `node_modules/` and
-`.venv/`, which it runs tools from, are denied to Claude's writes, and only
-`make setup` fills them.
+The git hooks stand before every commit, and the skills' scripts decide what
+`/recall` and `/next` serve, so unlike a solution they are tested:
+`internal/harness/` runs each as git or its skill does, in a scratch
+repository. The template tests its own scripts, in `scripts/harness/` and
+`.claude/hooks/`, in its own repository; here are only the scripts and the
+parts of a hook that are this project's.
 
 The rules in `AGENTS.md` for solutions (no prose, no tests, short names) do
 not apply here; ordinary Go test practice does.
 
-- The Go authorities in `AGENTS.md`, with
-  [Go Test Comments](https://go.dev/wiki/TestComments) beside Go Code
-  Review Comments.
+- The Go authorities and rules in `.claude/rules/go-style.md`.
 - The standard library only.
 - A script runs as its caller runs it: a hook by its path, so its shebang
   and executable bit are tested too; a skill's script with `python3`. Either
