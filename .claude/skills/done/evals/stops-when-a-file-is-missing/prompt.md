@@ -1,5 +1,5 @@
 ---
-tags: [done]
+tags: [guard]
 plugins: ["../..", "../../../polish"]
 max_turns: 15
 timeout_seconds: 300

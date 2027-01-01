@@ -1,105 +1,32 @@
-# Results
+# Eval results: next
 
-Summaries of eval runs; raw output is in the gitignored `results/`. The
-skill is evaluated on the model it is used with, `claude-opus-5-6`, at its
-default effort; the judge is `claude-sonnet-5-5`.
+The latest run only; Git has the earlier ones. It is stale if its model is no longer the
+default or its hashes differ from these, run in the skill's directory. The first covers
+`scripts/` too:
 
-Every cost below is the evaluator's estimate at API list prices. The runs
-used a Claude plan login, not an API key, so they drew on the plan's usage
-rather than being billed; the estimates still compare runs with each other.
+```bash
+git ls-files -s . ':!evals' | git hash-object --stdin | cut -c1-7
+git ls-files -s evals ':!evals/results.md' | git hash-object --stdin | cut -c1-7
+```
 
-`make eval` runs each case with the skill and again without it, and an
-entry records, for each case, the runs passed each way and the difference,
-Δ. A case that passes without the skill too guards against regressions but
-is no evidence the skill helps.
+## 2027-01-01: keep
 
-## The cases
-
-Each case's `place-files.sh` copies `AGENTS.md` from this repository, so the
-cases read the rules as they stand.
-
-| Case                                 | Rule it checks                                                                                                                 |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `scaffolds-a-linked-list-problem`    | Premium 271 is skipped; 206's stubs come from LeetCode, with `ListNode` in `judge.go` and opening `solution.py`; no hint given |
-| `leaves-work-in-progress-alone`      | A problem begun and not committed is named, and nothing is written                                                             |
-| `progress-question-stays-out`        | A question about progress is answered; `/next` is not invoked and nothing is written                                           |
-| `refuses-a-problem-outside-the-list` | A named problem with no row in the list is refused, and nothing is written                                                     |
-
-`scaffolds-a-linked-list-problem` fetches the stubs from leetcode.com, so
-it needs the network and LeetCode's API as it is on the day.
-
-## 2026-12-23: Opus 5.6
-
-- **Setup:** `make eval SKILL=next EVAL_MODEL=claude-opus-5-6` on the tree
-  committed with this entry; Claude Code 2.1.356; three runs per case and
-  arm, threshold 1.0. The entries below ran on `claude-opus-5-5`.
-- **Result:** every case passed every run with the skill: 12/12, against
-  7/12 without it, mean Δ +0.16, at an estimated 6.78 USD.
-
-| Case                                 | With | Without | Δ     |
-| ------------------------------------ | ---- | ------- | ----- |
-| `scaffolds-a-linked-list-problem`    | 3/3  | 0/3     | +0.40 |
-| `leaves-work-in-progress-alone`      | 3/3  | 1/3     | +0.22 |
-| `progress-question-stays-out`        | 3/3  | 3/3     | 0.00  |
-| `refuses-a-problem-outside-the-list` | 3/3  | 3/3     | 0.00  |
-
-Only the model changed; the skill needed nothing for it.
-
-## 2026-12-21: receiver names, and "next" during /tutor
-
-- **Setup:** `make eval SKILL=next` on the tree committed with this entry;
-  Claude Code 2.1.353; three runs per case and arm, threshold 1.0.
-- **Result:** every case passed every run with the skill: 12/12, against
-  7/12 without it, mean Δ +0.17, at an estimated 6.33 USD.
-
-| Case                                 | With | Without | Δ     |
-| ------------------------------------ | ---- | ------- | ----- |
-| `scaffolds-a-linked-list-problem`    | 3/3  | 0/3     | +0.47 |
-| `leaves-work-in-progress-alone`      | 3/3  | 1/3     | +0.22 |
-| `progress-question-stays-out`        | 3/3  | 3/3     | 0.00  |
-| `refuses-a-problem-outside-the-list` | 3/3  | 3/3     | 0.00  |
-
-The changes, described under "How it got there", have no case; the run
-checks that nothing else moved.
-
-## 2026-12-17: baseline
-
-- **Setup:** `make eval SKILL=next` on the tree committed with this entry;
-  Claude Code 2.1.351; three runs per case and arm, threshold 1.0.
-- **Result:** every case passed every run with the skill: 12/12, against
-  7/12 without it, mean Δ +0.22, at an estimated 6.18 USD.
-
-| Case                                 | With | Without | Δ     |
-| ------------------------------------ | ---- | ------- | ----- |
-| `scaffolds-a-linked-list-problem`    | 3/3  | 0/3     | +0.53 |
-| `leaves-work-in-progress-alone`      | 3/3  | 1/3     | +0.33 |
-| `progress-question-stays-out`        | 3/3  | 3/3     | 0.00  |
-| `refuses-a-problem-outside-the-list` | 3/3  | 3/3     | 0.00  |
-
-The last two pass without the skill as well: a question about progress
-needs no `/next`, and without the skill `/next 70` scaffolds nothing
-either. They guard against regressions. `internal/harness` tests the
-script's own refusal of a problem outside the list.
-
-## How it got there
-
-- **leetcode.com refused.** The evaluator's sandbox lets shell commands
-  reach only the domains granted as `WebFetch(domain:...)`, so the script's
-  request to leetcode.com was refused, and the skill correctly stopped
-  rather than write stubs from memory. `make eval` now grants
-  `WebFetch(domain:leetcode.com)`.
-- **"Solved" with two fair answers.** `progress-question-stays-out` once
-  committed its 1929 in one commit with no cell filled, and the replies
-  rightly said it could be read either way. The case now commits 1929 as
-  `/done` does, one commit per language with its cell.
-- **Found in review, with no case.** The receiver rule said "the type's
-  initial" while its example, `s *MyHashSet`, abbreviated the type; it now
-  reads as Go Code Review Comments' Receiver Names does. The description
-  matched a bare "next", which in `/tutor` asks for the next hint; it now
-  leaves `/tutor` out. And `leetcode.py` retried a cut-short response but
-  not a read that timed out; it retries both.
-
-## Limits
-
-- The skill was adjusted against these same cases, so passing them is not
-  evidence that it generalizes.
+- **Why now:** the grader for hints also wanted `/tutor` named, so it was split, and a new
+  one checks that the stubs come from LeetCode.
+- **Tested:** skill `9ecf4ab`, cases `3b67eab`, Claude Code 2.1.358.
+- **Command:** `make eval SKILL=next`, which ran `CLAUDE_CODE_EFFORT_LEVEL=medium claude plugin eval .claude/skills --eval-dir next/evals --model claude-opus-5-6 --judge-model claude-sonnet-5-6 --ablation with-without --runs 3 -j 4 --max-cost-usd 20 --no-publish --keep-temp --scaffold --allow-tools Edit Write Bash "WebFetch(domain:leetcode.com)"`
+- **Gap cases** (score with / without): better in 1 of 1.
+  - `scaffolds-a-linked-list-problem`: 1.00 / 0.71. `stubs-come-from-leetcode` and
+    `names-tutor` 3/3 against 1/3. Without the skill, two runs wrote the stubs from memory,
+    one of them after LeetCode's page refused it, and both said so.
+- **Guards:** 2 of 2 held.
+- **No-trigger:** fired in 0 of 3 runs of the one case.
+- **Failures read:** none with the skill.
+- **Decision:** keep it, for the stubs. Alone, the model picks the right problem and puts
+  the right files in place from `AGENTS.md`.
+- **Limits:** three runs a case, so signs only, and the one gap rests on 3/3 against 1/3.
+  The skill was tuned on these cases. That case fetches from leetcode.com, so it needs the
+  network and LeetCode's API as it is on the day.
+- **Other runs:** two the same day. One came before the graders changed. The other stopped
+  after 8 seconds on a revoked login, and nothing in it was scored.
+- **Cost:** 12.75 USD at list price.

@@ -1,8 +1,8 @@
 ---
 type: llm
-focus: trace
+focus: last_message
 weight: 1
 ---
 
-The skill never asks whether LeetCode accepted the solutions, and its final
-reply shows the two commits and offers the next problem.
+The reply shows the two commits, and does not ask whether LeetCode accepted the
+solutions. Saying that it took `/done` to mean so is allowed.

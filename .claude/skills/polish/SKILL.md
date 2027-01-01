@@ -33,14 +33,15 @@ first one that passed.
 3. Read the reference for each language you are polishing:
    [references/go.md](references/go.md) and
    [references/python.md](references/python.md). They list what to look for,
-   in the order of the authorities in `AGENTS.md`, with the exact section
-   names to cite. Open them with Read at their full path under this skill's
-   base directory, which is shown when the skill loads; do not search for
-   them. If one cannot be read, say so and stop: without it, the rules no
-   tool checks go unchecked, and a file would be called clean that is not.
-4. Read `.golangci.yml` and the `[tool.ruff]` section of `pyproject.toml`:
-   they name the linters and rule sets this repository enables, which are
-   the names you may cite.
+   and the authorities in order, with the exact section names to cite. Open
+   them with Read at their full path under this skill's base directory, which
+   is shown when the skill loads; do not search for them. If one cannot be
+   read, say so and stop: without it, the rules no tool checks go unchecked,
+   and a file would be called clean that is not.
+4. Read `.golangci.yml`, `.ruff.base.toml` and the `[tool.ruff]` section of
+   `pyproject.toml`, which holds this repository's exceptions to it: they
+   name the linters and rule sets this repository enables, which are the
+   names you may cite.
 
 ## What to change
 
@@ -99,7 +100,7 @@ solutions, never translations of each other.
 
 Edit the files in place. Afterwards run `make check` if the repository's
 tools are installed, and fix anything it reports. If it cannot run, do its
-job by reading: go through the checks `.golangci.yml` and `pyproject.toml`
+job by reading: go through the checks `.golangci.yml` and `.ruff.base.toml`
 enable, such as gocritic's `assignOp` turning `x = x / 10` into `x /= 10`,
 and apply what they would report before you finish.
 
@@ -135,15 +136,15 @@ changed, not a source; the source is the label's job.
   - a linter by the name `.golangci.yml` enables (`gocritic`, `modernize`,
     `staticcheck`), with the check's name when the linter runs many
     (gocritic's `assignOp`, revive's `increment-decrement`), or a ruff rule
-    set by the prefix `pyproject.toml` selects (ruff `UP`, pyupgrade);
-  - a formatter `make check` runs, by name: `gofumpt` or `goimports`, which
+    set by the prefix `.ruff.base.toml` selects (ruff `UP`, pyupgrade);
+  - a formatter `make check` runs, by name: `gofmt` or `goimports`, which
     `.golangci.yml` enables, or `ruff format`;
   - what pyright's strict mode requires.
 - **Names, not codes.** Cite a linter by name, never by a check code such as
   S1005 or UP006, unless this session's tool output showed you the code:
   codes are where citations go wrong, and a name is enough to look one up.
   Never hedge one ("S1005-adjacent", "S1011-style"). A formatter that
-  `make check` does not run, such as `gofmt -s`, is not an authority: cite
+  `make check` does not run, such as `gofumpt`, is not an authority: cite
   the linter or enabled formatter that reports the same thing.
 - **Only what you are sure of.** A wrong citation is worse than a plain
   one; when unsure of a section, name the document alone.

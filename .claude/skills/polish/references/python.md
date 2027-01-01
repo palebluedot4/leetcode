@@ -2,13 +2,14 @@
 
 Authorities, in order; the higher one wins:
 
-1. [The Python Language Reference](https://docs.python.org/3/reference/) and
-   [PEP 8](https://peps.python.org/pep-0008/)
-2. The [typing documentation](https://docs.python.org/3/library/typing.html)
-   and the [standard library documentation](https://docs.python.org/3/library/),
-   and the [Tutorial](https://docs.python.org/3/tutorial/) and
+1. [The Python Language Reference](https://docs.python.org/3/reference/) and the
+   [standard library documentation](https://docs.python.org/3/library/), and the
+   [Tutorial](https://docs.python.org/3/tutorial/) and
    [FAQ](https://docs.python.org/3/faq/) where they state an idiom
-3. The [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html)
+2. [PEP 8](https://peps.python.org/pep-0008/)
+3. The typing documentation's
+   [best practices](https://typing.python.org/en/latest/reference/best_practices.html)
+4. The [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html)
 
 ## The newest idiom the judge allows
 

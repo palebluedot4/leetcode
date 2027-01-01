@@ -4,11 +4,12 @@ Authorities, in order; the higher one wins:
 
 1. [The Go Programming Language Specification](https://go.dev/ref/spec),
    `gofmt` and `go vet`
-2. [Effective Go](https://go.dev/doc/effective_go)
-3. [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments)
-4. Google Go Style Guide: [Guide](https://google.github.io/styleguide/go/guide),
+2. [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments)
+3. Google Go Style Guide: [Guide](https://google.github.io/styleguide/go/guide),
    then [Decisions](https://google.github.io/styleguide/go/decisions), then
    [Best Practices](https://google.github.io/styleguide/go/best-practices)
+4. [Effective Go](https://go.dev/doc/effective_go), where the others are
+   silent: it is no longer updated
 
 ## The newest idiom the judge allows
 
