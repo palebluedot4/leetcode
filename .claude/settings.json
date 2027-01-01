@@ -15,6 +15,7 @@
       "Read(!**/.env.example)",
       "Edit(/bin/**)",
       "Edit(/node_modules/**)",
+      "Edit(/scripts/harness/**)",
       "Edit(/.venv/**)",
       "Bash(git commit *--no-v*)",
       "Bash(git commit -n *)"
@@ -30,7 +31,9 @@
       "allowLocalBinding": true,
       "allowedDomains": ["leetcode.com"]
     },
-    "filesystem": { "denyWrite": ["./.githooks"] },
+    "filesystem": {
+      "denyWrite": ["./.githooks", "./.prettierrc.yaml"]
+    },
     "credentials": {
       "envVars": [
         { "name": "GH_TOKEN", "mode": "deny" },

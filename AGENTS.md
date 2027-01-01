@@ -161,6 +161,10 @@ Before you change one, read `.claude/rules/toolchain.md`.
   `/polish` and the judge do that.
 - `docs/harness.md` says why each control on this work exists. Read it before you change
   one.
+- Your sandbox cannot write some tracked files, such as those in `.claude/hooks/` and
+  `scripts/harness/`: `docs/harness.md` names them. A `git switch` or `git rebase` that
+  changes one leaves the old file there, and says "unable to unlink". So ask the user to
+  run it, and never commit such a leftover.
 
 ### Departures
 

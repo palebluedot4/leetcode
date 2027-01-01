@@ -4,6 +4,7 @@ paths:
   - "pyproject.toml"
   - "project.mk"
   - ".prettierignore"
+  - ".prettierrc.yaml"
   - "**/.markdownlint*"
 ---
 
@@ -22,6 +23,7 @@ template keeps what is in these places:
 - Python: `pyproject.toml`, under `[tool.pyright]` or `[tool.ruff]`.
 - Markdown: a `.markdownlint.jsonc` in the directory, which extends the one at the
   root.
-- Formatting: `.prettierignore`, but not for Go, Python and shell, which Prettier
-  does not format.
+- Formatting: `.prettierignore`, or `.prettierrc.yaml` for an option of your own
+  files, since one for every file fails `make check` on the template's. Neither is for
+  Go, Python and shell, which Prettier does not format.
 - A whole check: `project.mk`. The format hook does not read it.

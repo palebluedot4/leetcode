@@ -3,7 +3,10 @@
 # than the print width prints compact instead, and a filled cell changes one
 # line. The lists' prose is a single line per paragraph already, so nothing
 # else in them changes.
+#
+# The format hook matches these paths from the directory that the session started
+# in, so the lists of a worktree that Claude Code makes need their own.
 overrides:
-  - files: lists/*.md
+  - files: [lists/*.md, .claude/worktrees/*/lists/*.md]
     options:
       proseWrap: never

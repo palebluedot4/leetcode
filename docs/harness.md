@@ -39,19 +39,27 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
 
 ### Sandbox, in `.claude/settings.json`
 
-- **Why:** A command that writes or reaches further than its task. `bin/`,
-  `node_modules/` and `.githooks/` are read-only in it, because the hooks run
-  programs from there outside it. Anthropic advises a sandbox
-- **Proof:** Seen on 2027-01-01: a command could not delete a file in `.claude/hooks/`,
-  and reached `leetcode.com` but not `api.github.com`
+- **Why:** A command that writes or reaches further than its task. Anthropic advises
+  a sandbox. Read-only in it, because hooks run code from there, in the directory that
+  the session started in: `.claude/hooks/`, `.githooks/`, `scripts/harness/`, `bin/`,
+  `.venv/` and `node_modules/`. Also the configuration that can name a plugin:
+  `.prettierrc.yaml`. Claude Code itself adds `.claude/settings.json` and
+  `.claude/skills/`
+- **Proof:** Seen on 2027-01-01: a command could not write to `.claude/hooks/`,
+  `.githooks/`, `scripts/harness/` or `.prettierrc.yaml`, and reached `leetcode.com`
+  but not `api.github.com`
 - **Misses:** File tools, the format hook, `git push` and some `gh` commands run
-  outside it. `scripts/harness/` is writable in it, although the format hook imports
-  from there. Of the network, `leetcode.com` is open, for `/next`, which reads the stubs
-  there, and so are this machine's own ports, which the template opens for Go's tests
+  outside it. The largest gap is a person who runs `make check` or commits, and with it
+  any test or script that Claude wrote, with their own rights. Smaller ones are a file
+  of this project that the configuration above names, such as a plugin, and a push from
+  a linked worktree, which runs its `.githooks/`. Of the network, `leetcode.com` is open,
+  for `/next`, which reads the stubs there, and so are this machine's own ports, which
+  the template opens for Go's tests
 - **Needs:** macOS, or Linux or WSL2 with `bubblewrap` and `socat`: Claude Code does
   not start here without it. The user runs `make setup`, `make template-update` and
   `make eval`, which need the network, files that it protects, or a sandbox of their
-  own
+  own, and any Git command that changes such a file, such as a switch to a branch with
+  another version of it
 
 ### Shared tools in worktrees, in `.claude/settings.json`
 
@@ -119,7 +127,12 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
 - **Why:** A mistake found only at the gate, long after the edit that made it.
   Anthropic advises a hook for what must happen every time
 - **Proof:** The template's tests. `make harness-check` runs it once here
-- **Misses:** A file written by a shell command, which the gate then catches
+- **Misses:** A file written by a shell command, which the gate then catches. What
+  only the gate applies: options for Prettier anywhere but in `.editorconfig` and in
+  `.prettierrc.yaml` at the root, and markdownlint's configuration in JavaScript. In a
+  linked worktree it uses the tools and the `.prettierrc.yaml` of the directory that the
+  session started in, and matches the paths in that file from there. The file names the
+  lists of the worktrees that Claude Code makes, and not of one made elsewhere
 
 ### Pre-commit hook, `.githooks/pre-commit`
 
@@ -139,7 +152,7 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
 - **Proof:** The template's tests, and `TestCommitMsg…` in `internal/harness/`.
   `make harness-check` runs it twice here
 - **Misses:** A clone where `make setup` has not run, `--no-verify`, and whether
-  the message is true
+  the message is true. There is no CI, so nothing catches a skipped hook
 
 ### Self-check, `scripts/harness/self-check.ts`
 
@@ -189,8 +202,7 @@ tests" are in the template's repository, which `.copier-answers.yml` names.
   are no longer solved in place. Until then the working tree often holds a solution that
   does not compile yet, and on a red gate the hook tells Claude to fix the cause, which
   is the very code the user wants to write. The pre-commit hook checks what a commit
-  holds instead. `.claude/hooks/stop-check.sh` stays as the template's file, and nothing
-  calls it.
+  holds instead. The answer `stop_hook: false` in `.copier-answers.yml` leaves it out.
 - **CI:** somebody other than the maintainer contributes. The pre-commit hook is the
   gate until then.
 - **A secret scanner:** the first credential.
